@@ -24,6 +24,12 @@ celery.conf.update(
         "reservation-reminders": {"task": "rms.remind_reservations", "schedule": 600.0},
         "reservation-no-shows": {"task": "rms.sweep_no_shows", "schedule": 300.0},
         "expire-points": {"task": "rms.expire_points", "schedule": crontab(hour=3, minute=30)},
+        "customer-features": {
+            "task": "rms.customer_features",
+            "schedule": crontab(hour=3, minute=45),
+        },
+        "journeys": {"task": "rms.run_journeys", "schedule": crontab(hour=10, minute=0)},
+        "due-campaigns": {"task": "rms.launch_due_campaigns", "schedule": 300.0},
     },
 )
 
@@ -63,3 +69,18 @@ def sweep_no_shows() -> int:
 @celery.task(name="rms.expire_points")
 def expire_points() -> int:
     return int(run(jobs.expire_loyalty_points))
+
+
+@celery.task(name="rms.customer_features")
+def customer_features() -> int:
+    return int(run(jobs.compute_customer_features))
+
+
+@celery.task(name="rms.run_journeys")
+def run_journeys() -> int:
+    return int(run(jobs.run_journeys))
+
+
+@celery.task(name="rms.launch_due_campaigns")
+def launch_due_campaigns() -> int:
+    return int(run(jobs.launch_due_campaigns))

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.billing import router as billing_router
+from app.campaigns import router as campaigns_router
 from app.catalog import router as catalog_router
 from app.core import router as core_router
 from app.core import ws
@@ -26,6 +27,8 @@ api.include_router(orders_router.router)
 api.include_router(inventory_router.router)
 api.include_router(kitchen_router.router)
 api.include_router(messaging_router.router)
+api.include_router(campaigns_router.router)
+api.include_router(campaigns_router.guest)
 api.include_router(printing_router.router)
 api.include_router(staff_router.router)
 api.include_router(billing_router.router)
