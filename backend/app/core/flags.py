@@ -40,6 +40,7 @@ SETTING_DEFAULTS: dict[str, Any] = {
     "waiter_call_alert_minutes": 3,
     "orders.max_per_table_window": 10,
     "orders.window_minutes": 10,
+    "orders.guest_auto_accept": False,
     "requests.cooldown_seconds": 120,
     "loyalty.points_per_rupee": 1,
     "loyalty.paise_per_point": 10,
