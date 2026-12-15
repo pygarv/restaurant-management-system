@@ -1,7 +1,9 @@
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
-import { SessionProvider, useSession } from "./session";
-import { Welcome } from "./screens/Welcome";
+import { guestAuth, useRealtime } from "@rms/api";
+import { CartProvider, useCart } from "./cart";
+import { queryClient } from "./api";
+import { Welcome, Join } from "./screens/Welcome";
 import { Menu } from "./screens/Menu";
 import { Cart } from "./screens/Cart";
 import { Track } from "./screens/Track";
@@ -11,15 +13,15 @@ import { Loyalty } from "./screens/Loyalty";
 import { Reserve } from "./screens/Reserve";
 
 function Bar() {
-  const { table, cart } = useSession();
-  const count = cart.reduce((n, l) => n + l.qty, 0);
+  const session = guestAuth.use();
+  const { count } = useCart();
   const { pathname } = useLocation();
-  if (pathname === "/") return null;
+  if (pathname === "/" || !session) return null;
   return (
     <header className="guest__bar">
-      <Link to="/" className="brand" aria-label="Tadka House home">
+      <Link to="/" className="brand" aria-label="Home">
         <span className="brand__mark" aria-hidden="true" />
-        <span>Tadka House<small>Table {table}</small></span>
+        <span>{session.outlet.name}<small>Table {session.table.number}</small></span>
       </Link>
       <Link to="/cart" className="btn btn--sm" aria-label={`Cart, ${count} items`}>
         <ShoppingBag aria-hidden="true" />
@@ -30,21 +32,24 @@ function Bar() {
 }
 
 export function App() {
+  const session = guestAuth.use();
+  useRealtime(queryClient, session?.token ?? null, session ? [`session:${session.sessionId}`] : []);
   return (
-    <SessionProvider>
+    <CartProvider>
       <div className="guest">
         <Bar />
         <Routes>
           <Route path="/" element={<Welcome />} />
+          <Route path="/t/:qr" element={<Join />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/order/:id" element={<Track />} />
+          <Route path="/order" element={<Track />} />
           <Route path="/bill" element={<Bill />} />
           <Route path="/feedback" element={<Feedback />} />
           <Route path="/loyalty" element={<Loyalty />} />
           <Route path="/reserve" element={<Reserve />} />
         </Routes>
       </div>
-    </SessionProvider>
+    </CartProvider>
   );
 }

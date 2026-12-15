@@ -1,52 +1,94 @@
 import { Link } from "react-router-dom";
-import { orders, itemById, rupees, todaySummary as t, ingredients } from "@rms/data";
-import { PageHead, Panel, Stat, Chip, Bars, LinkButton } from "@rms/ui";
+import { rupees, minutesSince } from "@rms/api";
+import { Async, PageHead, Panel, Stat, Chip, Bars, LinkButton } from "@rms/ui";
+import { $api, useLoose } from "../api";
+
+interface Dash {
+  day: string;
+  bills: number;
+  sales: number;
+  avg_bill: number;
+  last_week: { bills: number; sales: number };
+  by_hour: { key: string; bills: number }[];
+  top_items: { item: string; quantity: number; revenue: number }[];
+  live_orders: number;
+  open_bills: number;
+  open_requests: number;
+  low_stock: number;
+  campaigns_to_approve: number;
+}
+
+function change(now: number, before: number): string {
+  if (before === 0) return now === 0 ? "same as last week" : "nothing last week";
+  const pct = Math.round(((now - before) / before) * 100);
+  return `${pct >= 0 ? "+" : ""}${pct}% on last week`;
+}
 
 export function Dashboard() {
-  const live = orders.filter((o) => o.status !== "served");
-  const low = ingredients.filter((i) => i.stock < i.reorderAt);
+  const dash = useLoose<Dash>("/api/v1/reports/dashboard");
+  const orders = $api.useQuery("get", "/api/v1/orders", { params: { query: { active: true, limit: 30 } } });
   return (
     <>
-      <PageHead title="Today" sub={<>Tuesday 16 December. Service since <span className="measured instrument">12:00</span>.</>} actions={<LinkButton to="/kitchen">Open kitchen screen</LinkButton>} />
-      <div className="stack">
-        <div className="readings">
-          <Stat label="Sales, paid" value={rupees(t.sales)} />
-          <Stat label="Orders" value={t.orders} />
-          <Stat label="Covers" value={t.covers} />
-          <Stat label="Tables busy" value={`${t.occupancy} of ${t.tablesTotal}`} />
-          <Stat label="Order to ready" value={t.avgPrepMinutes.toFixed(1)} unit="min" />
-          <Stat label="Rating, 7 days" value={t.rating.toFixed(1)} unit="of 5" />
-        </div>
-        <div className="grid grid--side">
-          <Panel title="Live orders" meta={`${live.length} open`} actions={<Link to="/floor" className="small">Floor</Link>}>
-            <table className="table">
-              <thead><tr><th>Table</th><th>Items</th><th>Status</th><th className="num">Minutes</th></tr></thead>
-              <tbody>
-                {live.map((o) => (
-                  <tr key={o.id}>
-                    <td className="measured">{o.table}</td>
-                    <td>{o.lines.map((l) => `${l.qty} ${itemById(l.itemId).name}`).join(", ")}</td>
-                    <td><Chip tone={o.status === "ready" ? "ok" : o.status === "preparing" ? "cool" : "amber"}>{o.status}</Chip></td>
-                    <td className={`num${o.minutesAgo > 15 ? " person" : ""}`}>{o.minutesAgo}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+      <PageHead title="Today" sub="Paid sales and live work for this business day." actions={<LinkButton to="/kitchen">Open kitchen screen</LinkButton>} />
+      <Async query={dash}>
+        {(d) => (
           <div className="stack">
-            <Panel title="Orders by hour">
-              <div className="panel__body"><Bars values={t.hourly} labels={["12", "14", "16", "18", "19", "20", "21"]} label="Orders per hour today" /></div>
-            </Panel>
-            <Panel title="Needs attention">
-              <ul className="ticket__lines">
-                {low.map((i) => <li key={i.id}><span className="ticket__qty person">{i.stock}</span><span>{i.name} below reorder level of {i.reorderAt} {i.unit}. <Link to="/inventory">Stock</Link></span></li>)}
-                <li><span className="ticket__qty person">3</span><span>Waiter call open for 3 min at table 4.</span></li>
-                <li><span className="ticket__qty instrument">2</span><span>Campaign proposals waiting for approval. <Link to="/campaigns">Review</Link></span></li>
-              </ul>
-            </Panel>
+            <div className="readings">
+              <Stat label="Sales, paid" value={rupees(d.sales)} />
+              <Stat label="Bills paid" value={d.bills} />
+              <Stat label="Average bill" value={rupees(d.avg_bill)} />
+              <Stat label="Vs last week" value={change(d.sales, d.last_week.sales)} />
+              <Stat label="Live orders" value={d.live_orders} />
+              <Stat label="Open bills" value={d.open_bills} />
+            </div>
+            <div className="grid grid--side">
+              <Panel title="Live orders" meta={`${d.live_orders} open`} actions={<Link to="/floor" className="small">Floor</Link>}>
+                <Async query={orders} isEmpty={(o) => o.length === 0} emptyTitle="No open orders">
+                  {(list) => (
+                    <table className="table">
+                      <thead><tr><th>Table</th><th>Items</th><th>Status</th><th className="num">Minutes</th></tr></thead>
+                      <tbody>
+                        {list.map((o) => {
+                          const age = minutesSince(o.created_at);
+                          return (
+                            <tr key={o.id}>
+                              <td className="measured">{o.table_number ?? "n/a"}</td>
+                              <td>{o.items.map((l) => `${l.quantity} ${l.name}`).join(", ")}</td>
+                              <td><Chip tone={o.status === "ready" ? "ok" : o.status === "preparing" ? "cool" : "amber"}>{o.status}</Chip></td>
+                              <td className={`num${age > 15 ? " person" : ""}`}>{age}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </Async>
+              </Panel>
+              <div className="stack">
+                <Panel title="Orders by hour">
+                  <div className="panel__body">
+                    {d.by_hour.length === 0 ? <p className="muted small">No paid bills yet today.</p> : <Bars values={d.by_hour.map((h) => h.bills)} labels={d.by_hour.map((h) => h.key.slice(0, 2))} label="Paid bills per hour today" />}
+                  </div>
+                </Panel>
+                <Panel title="Needs attention">
+                  <ul className="ticket__lines">
+                    {d.low_stock > 0 && <li><span className="ticket__qty person">{d.low_stock}</span><span>Ingredients at or below their low level. <Link to="/inventory">Stock</Link></span></li>}
+                    {d.open_requests > 0 && <li><span className="ticket__qty person">{d.open_requests}</span><span>Guest requests waiting. <Link to="/floor">Floor</Link></span></li>}
+                    {d.campaigns_to_approve > 0 && <li><span className="ticket__qty instrument">{d.campaigns_to_approve}</span><span>Campaign proposals waiting for approval. <Link to="/campaigns">Review</Link></span></li>}
+                    {d.low_stock + d.open_requests + d.campaigns_to_approve === 0 && <li><span>All clear.</span></li>}
+                  </ul>
+                </Panel>
+                {d.top_items.length > 0 && (
+                  <Panel title="Top dishes today">
+                    <table className="table"><tbody>{d.top_items.map((i) => <tr key={i.item}><td>{i.item}</td><td className="num">{i.quantity}</td><td className="num">{rupees(i.revenue)}</td></tr>)}</tbody></table>
+                  </Panel>
+                )}
+                <Chip>{d.day}</Chip>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      </Async>
     </>
   );
 }

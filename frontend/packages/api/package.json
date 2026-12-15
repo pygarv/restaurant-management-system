@@ -1,0 +1,33 @@
+{
+  "name": "@rms/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "generate": "openapi-typescript openapi.json -o src/schema.d.ts --default-non-nullable false",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "openapi-fetch": "^0.13.3",
+    "openapi-react-query": "^0.3.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "openapi-typescript": "^7.4.4",
+    "react": "^19.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0",
+    "jsdom": "^25.0.1",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "react-dom": "^19.0.0"
+  }
+}

@@ -1,53 +1,93 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { tables, rupees, type TableState } from "@rms/data";
-import { PageHead, Segmented, Button, Chip } from "@rms/ui";
+import { minutesSince, timeOf } from "@rms/api";
+import { Async, PageHead, Segmented, Button, Chip, Notice } from "@rms/ui";
+import { $api, errorMessage, refresh } from "../api";
 
-const label: Record<TableState, string> = { free: "Free", occupied: "Seated", bill: "Bill asked", cleaning: "Cleaning", reserved: "Reserved" };
+const label = { free: "Free", occupied: "Seated", reserved: "Reserved", cleaning: "Cleaning" } as const;
+type State = keyof typeof label;
 
 export function Floor() {
-  const [section, setSection] = useState<"All" | "Hall" | "Rooftop">("All");
+  const floor = $api.useQuery("get", "/api/v1/floor");
+  const requests = $api.useQuery("get", "/api/v1/requests", { params: { query: { status: "open" } } });
+  const [section, setSection] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   const nav = useNavigate();
-  const shown = tables.filter((t) => section === "All" || t.section === section);
-  const sel = tables.find((t) => t.id === selected);
+  const done = { onSuccess: () => refresh("/floor", "/tables"), onError: (e: unknown) => setMessage(errorMessage(e)) };
+  const seat = $api.useMutation("post", "/api/v1/tables/{table_id}/seat", done);
+  const clean = $api.useMutation("post", "/api/v1/tables/{table_id}/clean", done);
+  const openBill = $api.useMutation("post", "/api/v1/sessions/{session_id}/bill", {
+    onSuccess: () => { refresh("/bills"); nav("/billing"); },
+    onError: (e: unknown) => setMessage(errorMessage(e)),
+  });
+  const solve = $api.useMutation("post", "/api/v1/requests/{request_id}/resolve", { onSuccess: () => refresh("/requests") });
+
   return (
-    <>
-      <PageHead title="Floor" sub={<>{tables.filter((t) => t.state === "occupied" || t.state === "bill").length} tables seated, 2 requests open.</>} actions={<Segmented label="Section" value={section} onChange={setSection} options={[{ value: "All", label: "All" }, { value: "Hall", label: "Hall" }, { value: "Rooftop", label: "Rooftop" }]} />} />
-      <div className="grid grid--side">
-        <div className="floor" role="group" aria-label="Tables">
-          {shown.map((t) => (
-            <button key={t.id} type="button" className={`tbl tbl--${t.state}`} aria-pressed={selected === t.id} onClick={() => setSelected(t.id)} onDoubleClick={() => nav(`/floor/${t.number}`)}>
-              <span className="spread"><span className="tbl__num">{t.number}</span><span className="xs muted">{t.seats} seats</span></span>
-              <span className="small ink2">{label[t.state]}{t.guests ? `, ${t.guests} guests` : ""}</span>
-              <span className="tbl__meta">
-                {t.openSince ? <span className="measured">{t.openSince}</span> : <span />}
-                {t.total !== undefined && <span className="measured">{rupees(t.total)}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-        <aside className="panel" aria-label="Selected table">
-          {!sel ? (
-            <div className="state"><h3>Pick a table</h3><p className="small">Tap once for details, twice to take or edit the order.</p></div>
-          ) : (
-            <div className="stack" style={{ padding: "var(--space-md)" }}>
-              <div className="spread"><h2>Table {sel.number}</h2><Chip tone={sel.state === "occupied" ? "amber" : sel.state === "bill" ? "cool" : sel.state === "reserved" ? "ok" : "neutral"}>{label[sel.state]}</Chip></div>
-              <dl className="stack small" style={{ gap: "var(--space-xs)", margin: 0 }}>
-                <div className="spread"><dt className="muted">Section</dt><dd style={{ margin: 0 }}>{sel.section}</dd></div>
-                <div className="spread"><dt className="muted">Seated since</dt><dd style={{ margin: 0 }} className="measured">{sel.openSince ?? "n/a"}</dd></div>
-                <div className="spread"><dt className="muted">Running total</dt><dd style={{ margin: 0 }} className="measured">{sel.total !== undefined ? rupees(sel.total) : "n/a"}</dd></div>
-              </dl>
-              <div className="stack" style={{ gap: "var(--space-xs)" }}>
-                <Button variant="primary" block onClick={() => nav(`/floor/${sel.number}`)}>{sel.state === "free" ? "Seat guests and order" : "Open order"}</Button>
-                {(sel.state === "occupied" || sel.state === "bill") && <Button block onClick={() => nav("/billing")}>Go to billing</Button>}
-                {sel.state === "cleaning" && <Button block>Mark free</Button>}
-                <Button variant="ghost" block>Move or merge</Button>
+    <Async query={floor}>
+      {(f) => {
+        const shown = f.tables.filter((t) => section === "all" || t.table.section_id === section);
+        const sel = f.tables.find((t) => t.table.id === selected);
+        const seated = f.tables.filter((t) => t.state === "occupied").length;
+        const open = requests.data ?? [];
+        return (
+          <>
+            <PageHead
+              title="Floor"
+              sub={`${seated} tables seated, ${open.length} requests open.`}
+              actions={<Segmented label="Section" value={section} onChange={setSection} options={[{ value: "all", label: "All" }, ...f.sections.map((s) => ({ value: s.id, label: s.name }))]} />}
+            />
+            {open.length > 0 && (
+              <ul className="stack small" aria-label="Open requests">
+                {open.map((r) => (
+                  <li key={r.id} className="spread">
+                    <span>Table {r.table_number ?? "?"}: {r.kind.replace("_", " ")}{r.note ? `, ${r.note}` : ""} <span className="muted xs">{minutesSince(r.created_at)} min</span></span>
+                    <Button size="sm" onClick={() => solve.mutate({ params: { path: { request_id: r.id } } })}>Done</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="grid grid--side">
+              <div className="floor" role="group" aria-label="Tables">
+                {shown.map(({ table: t, state, session, reservation }) => {
+                  const shownState: State = state as State;
+                  return (
+                    <button key={t.id} type="button" className={`tbl tbl--${session?.bill_requested_at ? "bill" : shownState}`} aria-pressed={selected === t.id} onClick={() => setSelected(t.id)} onDoubleClick={() => nav(`/floor/${t.id}`)}>
+                      <span className="spread"><span className="tbl__num">{t.number}</span><span className="xs muted">{t.seats} seats</span></span>
+                      <span className="small ink2">{session?.bill_requested_at ? "Bill asked" : label[shownState]}{session?.guests ? `, ${session.guests} guests` : ""}</span>
+                      <span className="tbl__meta">
+                        {session ? <span className="measured">{timeOf(session.opened_at)}</span> : reservation ? <span className="measured">{timeOf(reservation.starts_at)}</span> : <span />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              <aside className="panel" aria-label="Selected table">
+                {!sel ? (
+                  <div className="state"><h3>Pick a table</h3><p className="small">Tap once for details, twice to take or edit the order.</p></div>
+                ) : (
+                  <div className="stack" style={{ padding: "var(--space-md)" }}>
+                    <div className="spread"><h2>Table {sel.table.number}</h2><Chip tone={sel.state === "occupied" ? "amber" : sel.state === "reserved" ? "ok" : "neutral"}>{label[sel.state as State]}</Chip></div>
+                    <dl className="stack small" style={{ gap: "var(--space-xs)", margin: 0 }}>
+                      <div className="spread"><dt className="muted">Seats</dt><dd style={{ margin: 0 }}>{sel.table.seats}</dd></div>
+                      <div className="spread"><dt className="muted">Seated since</dt><dd style={{ margin: 0 }} className="measured">{timeOf(sel.session?.opened_at)}</dd></div>
+                      {sel.reservation && <div className="spread"><dt className="muted">Booked</dt><dd style={{ margin: 0 }}>{sel.reservation.name}, {sel.reservation.guests} at {timeOf(sel.reservation.starts_at)}</dd></div>}
+                    </dl>
+                    <Notice>{message}</Notice>
+                    <div className="stack" style={{ gap: "var(--space-xs)" }}>
+                      <Button variant="primary" block onClick={() => nav(`/floor/${sel.table.id}`)}>{sel.state === "occupied" ? "Open order" : "Take an order"}</Button>
+                      {sel.state !== "occupied" && sel.state !== "cleaning" && <Button block onClick={() => seat.mutate({ params: { path: { table_id: sel.table.id } }, body: {} })}>Seat guests</Button>}
+                      {sel.session && <Button block onClick={() => openBill.mutate({ params: { path: { session_id: sel.session!.id } } })}>Go to billing</Button>}
+                      {sel.state === "cleaning" && <Button block onClick={() => clean.mutate({ params: { path: { table_id: sel.table.id } } })}>Mark clean</Button>}
+                    </div>
+                  </div>
+                )}
+              </aside>
             </div>
-          )}
-        </aside>
-      </div>
-    </>
+          </>
+        );
+      }}
+    </Async>
   );
 }
+
