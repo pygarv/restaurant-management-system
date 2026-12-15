@@ -1,0 +1,78 @@
+# One client's production stack. Copy .env.example to .env and fill it in.
+name: rms
+x-backend: &backend
+  image: rms-backend:${RMS_VERSION:-local}
+  build: { context: ../.., dockerfile: infra/docker/backend.Dockerfile }
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    RMS_ENV: prod
+    RMS_DATABASE_URL: postgresql+asyncpg://rms:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/rms
+    RMS_REDIS_URL: redis://redis:6379/0
+    RMS_MEDIA_DIR: /data/media
+  volumes: ["media:/data/media"]
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  api:
+    <<: *backend
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: celery -A app.worker.celery worker --loglevel=INFO --concurrency=2
+    depends_on:
+      api: { condition: service_healthy }
+  beat:
+    <<: *backend
+    command: celery -A app.worker.celery beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule
+    depends_on:
+      api: { condition: service_healthy }
+  web:
+    image: rms-web:${RMS_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes: ["media:/data/media:ro", "caddy-data:/data/caddy", "caddy-config:/config"]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: rms
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redisdata:/data"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  caddy-data:
+  caddy-config:

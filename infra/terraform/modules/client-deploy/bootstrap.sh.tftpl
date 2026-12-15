@@ -1,0 +1,26 @@
+#!/bin/bash
+# First boot: install Docker, fetch the release, write the settings and start the stack.
+set -euxo pipefail
+exec > >(tee /var/log/rms-bootstrap.log) 2>&1
+
+dnf install -y docker git cronie
+systemctl enable --now docker crond
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-aarch64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# The web image builds the frontends, which needs more memory than a small instance has.
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+git clone --depth 1 --branch "${release_tag}" "${repo_url}" /opt/rms
+cat > /opt/rms/infra/compose/.env <<'ENVEOF'
+${env_file}
+ENVEOF
+chmod 600 /opt/rms/infra/compose/.env
+
+cd /opt/rms/infra/compose
+docker compose up -d --build
+
+echo "0 2 * * * root BACKUP_BUCKET=${bucket} /opt/rms/infra/scripts/backup.sh >> /var/log/rms-backup.log 2>&1" > /etc/cron.d/rms-backup
