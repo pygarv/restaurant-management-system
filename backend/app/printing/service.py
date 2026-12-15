@@ -95,6 +95,7 @@ async def report(session: AsyncSession, job: PrintJob, ok: bool, error: str | No
             "print.failed",
             {"job_id": str(job.id), "title": job.title},
         )
+        await hooks.fire("print.failed", session, outlet_id=job.outlet_id, title=job.title)
 
 
 async def retry(session: AsyncSession, job: PrintJob) -> None:

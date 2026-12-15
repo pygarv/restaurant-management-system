@@ -17,6 +17,8 @@ from app.kitchen import router as kitchen_router
 from app.messaging import router as messaging_router
 from app.orders import router as orders_router
 from app.printing import router as printing_router
+from app.reports import alerts as _alerts  # noqa: F401  registers hooks
+from app.reports import router as reports_router
 from app.staff import router as staff_router
 
 api = APIRouter(prefix="/api/v1")
@@ -31,6 +33,7 @@ api.include_router(campaigns_router.router)
 api.include_router(campaigns_router.guest)
 api.include_router(printing_router.router)
 api.include_router(staff_router.router)
+api.include_router(reports_router.router)
 api.include_router(billing_router.router)
 api.include_router(billing_router.guest)
 api.include_router(customers_router.router)
