@@ -218,6 +218,7 @@ async def place_order(
 ) -> Order:
     if sitting.status != "open":
         raise Conflict("This table's session has ended")
+    await hooks.fire("order.placing", session, session_row=sitting)
     items = await build_items(session, outlet_id, data.items, "dine_in")
     accept_now = placed_by == "staff" or bool(
         await flags.get_setting(session, outlet_id, "auto_accept_orders")
@@ -544,3 +545,31 @@ async def leave_feedback(
     )
     await hooks.fire("feedback.received", session, feedback=row)
     return row
+
+
+async def release_billed_orders(session: AsyncSession, session_id: uuid.UUID) -> None:
+    """After a bill is voided its orders go back to their kitchen status."""
+    rows = await session.scalars(
+        select(Order).where(Order.session_id == session_id, Order.status.in_(["billed", "paid"]))
+    )
+    for order in rows:
+        order.status = derive_status([i.status for i in await load_items(session, order.id)])
+        await emit(
+            session,
+            order.outlet_id,
+            channel(order.outlet_id, "orders"),
+            "order.updated",
+            {"order_id": str(order.id), "status": order.status, "table_id": str(order.table_id)},
+        )
+
+
+async def set_session_orders_status(
+    session: AsyncSession, session_id: uuid.UUID, status: str
+) -> None:
+    """Mark every live order of a session as billed or paid."""
+    rows = await session.scalars(
+        select(Order).where(Order.session_id == session_id, Order.status != "cancelled")
+    )
+    for order in rows:
+        order.status = status
+        add_event(session, order, f"order.{status}", "billing")
