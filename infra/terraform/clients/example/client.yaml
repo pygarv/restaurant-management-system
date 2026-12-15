@@ -1,0 +1,17 @@
+# What to collect from a new client before deploying. Not read by any code.
+client: tadka
+legal_name: Tadka House Pvt Ltd
+gstin: 07AAACT1234A1Z5
+domain: dine.tadkahouse.example
+timezone: Asia/Kolkata
+outlet:
+  code: TADKA
+  name: Tadka House
+  tables: 14
+payments:
+  provider: manual        # sandbox, manual, or the gateway adapter agreed for this client
+whatsapp:
+  business_number: ""     # the client's own number, registered in their Meta Business account
+printers:
+  kitchen: ""             # IP address of the thermal printer, port 9100
+  bill: ""

@@ -35,3 +35,10 @@ dist/
 # Frontend build output and render screenshots
 frontend/**/dist/
 frontend/.hallmark/shots/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example

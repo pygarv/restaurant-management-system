@@ -1,0 +1,38 @@
+# DOMAIN serves the guest app, ops.DOMAIN the staff app. Certificates are automatic.
+{$DOMAIN:localhost} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /ws {
+		reverse_proxy api:8000
+	}
+	handle /media/* {
+		root * /data
+		file_server
+	}
+	handle {
+		root * /srv/guest
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+ops.{$DOMAIN:localhost} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /ws {
+		reverse_proxy api:8000
+	}
+	handle /media/* {
+		root * /data
+		file_server
+	}
+	handle {
+		root * /srv/ops
+		try_files {path} /index.html
+		file_server
+	}
+}
