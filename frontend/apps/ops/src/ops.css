@@ -77,3 +77,6 @@
   .shell__side, .menu-toggle, .page-head button { display: none; }
   .shell { display: block; }
 }
+
+.link { background: none; border: 0; padding: 0; color: var(--color-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
