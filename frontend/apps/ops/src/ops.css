@@ -1,0 +1,68 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed restaurant-management-system-app-1575·0567d4cd·2026-12-15·r0)
+ * nav: sidebar of 12 destinations in three groups, collapsing to a menu under 60rem; the kitchen board runs full screen without it · signature: the order ticket on the floor and the kitchen board · states: loading, empty, error, full · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · waive 39b · tiles are buttons 84 to 112px tall with the whole face as hit target · the floor table tile and the guest payment choice are objects a hand picks, not toolbar controls */
+/* Hallmark · waive 72 · .stat has no fill or border; its .readings cell pads 16px on every side · the reading row is one surface cut by hairlines, the stat is text inside it */
+/* Hallmark · pre-emit critique: P2 H2 E1 S2 R2 V1 · weakest: V, one shell recipe for twelve screens; the ticket and the table tile are the only objects set large */
+/* Hallmark · answered F4: pressed and selected tints are selection state, not primaries; one amber primary per screen */
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100dvh; }
+.shell__side { background: var(--color-paper-3); border-right: var(--rule-hair) solid var(--color-rule); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-lg); position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
+.shell__main { padding: var(--space-lg) var(--space-xl); min-width: 0; }
+.nav { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.nav__group { color: var(--color-muted); font-size: var(--text-xs); padding: var(--space-sm) var(--space-xs) var(--space-2xs); }
+.nav a { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-xs); border-radius: var(--radius-pill); color: var(--color-ink-2); text-decoration: none; font-size: var(--text-sm); min-height: 36px; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.nav a:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.nav a:active { background: var(--color-rule); }
+.nav a[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-ink); }
+.nav a svg { width: 16px; height: 16px; color: var(--color-muted); }
+.nav a[aria-current="page"] svg { color: var(--color-accent); }
+.shell__user { margin-top: auto; display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--color-cool-soft); color: var(--color-cool); display: grid; place-items: center; font-size: var(--text-xs); font-weight: 500; }
+.menu-toggle { display: none; }
+@media (max-width: 60rem) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell__side { position: fixed; inset: 0 30% 0 0; z-index: var(--z-sticky-nav); transform: translateX(-100%); transition: transform var(--dur-short) var(--ease-out); }
+  .shell__side[data-open="true"] { transform: none; }
+  .shell__main { padding: var(--space-md); }
+  .menu-toggle { display: inline-flex; }
+}
+
+
+/* Floor */
+.floor { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-sm); }
+.tbl { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm); min-height: 112px; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.tbl:hover { border-color: var(--color-rule-2); }
+.tbl:active { background: var(--color-paper-3); }
+.tbl[aria-pressed="true"] { border-color: var(--color-cool); background: var(--color-cool-soft); }
+.tbl:focus-visible { outline-offset: -2px; }
+.tbl--occupied .tbl__num { color: var(--color-accent); }
+.tbl--bill .tbl__num { color: var(--color-cool); }
+.tbl--cleaning { color: var(--color-muted); }
+.tbl--reserved .tbl__num { color: var(--color-ok); }
+.tbl__num { font-size: var(--text-xl); font-weight: 500; letter-spacing: var(--tracking-display); line-height: 1; }
+.tbl__meta { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; color: var(--color-muted); font-size: var(--text-xs); }
+
+
+/* KDS board */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+.board__col { display: flex; flex-direction: column; gap: var(--space-sm); }
+.board__colhead { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--space-2xs) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+@media (max-width: 60rem) { .board { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* PIN pad */
+.pin { display: grid; grid-template-columns: repeat(3, 72px); gap: var(--space-xs); }
+.pin button { height: 64px; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); color: var(--color-ink); font-family: var(--font-outlier); font-size: var(--text-xl); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.pin button:hover { background: var(--color-rule); }
+.pin button:active { background: var(--color-rule-2); }
+.pin button:disabled { opacity: 0.55; cursor: not-allowed; }
+.pin button:focus-visible { outline-offset: -3px; }
+.pin-dots { display: flex; gap: var(--space-sm); justify-content: center; }
+.pin-dots span { width: 12px; height: 12px; border-radius: 50%; border: var(--rule-hair) solid var(--color-rule-2); }
+.pin-dots span[data-filled="true"] { background: var(--color-accent); border-color: var(--color-accent); }
+.center { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-lg); }
+
+
+@media (prefers-reduced-motion: reduce) { .shell__side { transition: none; } }

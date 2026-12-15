@@ -1,0 +1,13 @@
+{
+  "name": "restaurant-frontend",
+  "private": true,
+  "scripts": {
+    "dev:guest": "pnpm --filter @rms/guest dev",
+    "dev:ops": "pnpm --filter @rms/ops dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

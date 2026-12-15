@@ -125,8 +125,9 @@
     <tr><td>Database</td><td>PostgreSQL 16</td><td>Transactions keep bills and stock consistent. JSONB stores flexible per-client settings.</td></tr>
     <tr><td>Realtime</td><td>FastAPI WebSockets with Redis pub/sub</td><td>Kitchen screens, floor views and guest trackers update within a second. Redis lets several API processes share events.</td></tr>
     <tr><td>Background jobs</td><td>Celery with Redis broker, Celery beat for schedules</td><td>WhatsApp sends, campaign runs, nightly reports, stock alerts, printing. Retries and scheduling built in and widely known.</td></tr>
-    <tr><td>Guest app</td><td>React 19, TypeScript, Vite, Tailwind, PWA</td><td>Small bundle, loads fast on 4G, mobile first.</td></tr>
-    <tr><td>Operations app</td><td>React 19, TypeScript, Vite, Tailwind, PWA, role based routing</td><td>One build for waiter, cashier, KDS, manager and owner. Installable to the home screen; no app store.</td></tr>
+    <tr><td>Guest app</td><td>React 19, TypeScript, Vite, plain CSS on design tokens, PWA</td><td>Small bundle, loads fast on 4G, mobile first.</td></tr>
+    <tr><td>Operations app</td><td>React 19, TypeScript, Vite, plain CSS on design tokens, PWA, role based routing</td><td>One build for waiter, cashier, KDS, manager and owner. Installable to the home screen; no app store.</td></tr>
+    <tr><td>Design system</td><td>Hallmark Console theme: graphite surfaces, Host Grotesk for reading, Atkinson Hyperlegible Mono for figures, amber for people and actions, blue for readings</td><td>One look across both apps. Every colour and font is a token, so client branding is a token swap, not a restyle.</td></tr>
     <tr><td>Edge</td><td>Caddy</td><td>Free automatic TLS certificates, serves the built frontends, proxies API and WebSocket traffic.</td></tr>
     <tr><td>Files</td><td>Amazon S3</td><td>Images, invoice and payslip PDFs, nightly database backups. Keeps the instance disposable except for Postgres.</td></tr>
     <tr><td>Messaging</td><td>Meta WhatsApp Cloud API</td><td>Per-client credentials, approved template registry, delivery webhooks, STOP handling.</td></tr>
@@ -251,7 +252,8 @@
   frontend/
     apps/guest/       guest PWA
     apps/ops/         staff, KDS, manager, owner PWA
-    packages/ui/      shared components and design tokens
+    packages/ui/      shared components, tokens, base and app styles
+    packages/data/    mock data until the API exists
     packages/api/     TypeScript client generated from the OpenAPI schema
   print-agent/        small Python service for LAN printers
   infra/              compose files, Terraform module, client configs (no secrets)

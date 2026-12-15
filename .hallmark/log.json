@@ -1,0 +1,27 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "hero": "none",
+  "nav": "ops sidebar of 12 destinations; guest top bar",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "guest welcome, ops floor",
+  "fingerprint": "console-app-ticket",
+  "sections": [
+   "guest: welcome, menu, cart, track, bill, feedback, loyalty, reserve",
+   "ops: login, today, floor, table order, kitchen, billing, reservations, menu, inventory, staff, customers, campaigns, reports, settings"
+  ],
+  "signature": "the order ticket: guest tracker, kitchen board, floor tile",
+  "waived": [
+   "39b",
+   "72"
+  ],
+  "prompt": "restaurant management system prototype, minimalistic futuristic simple",
+  "date": "2026-12-15",
+  "mode": "build"
+ }
+]

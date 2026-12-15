@@ -31,3 +31,7 @@ dist/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Frontend build output and render screenshots
+frontend/**/dist/
+frontend/.hallmark/shots/

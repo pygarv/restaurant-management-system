@@ -41,8 +41,9 @@ v1 target and stays easy for a small team to operate for many clients.
 | Database | PostgreSQL 16 | Transactions for billing and stock, JSONB for flexible config, row level security not needed since the API is the only client. |
 | Realtime | FastAPI WebSockets with Redis pub/sub | KDS, staff and guest trackers subscribe to outlet or table channels. Redis lets several API processes share events. |
 | Jobs | Celery with Redis broker and beat scheduler | WhatsApp sends, campaign runs, nightly reports, stock alerts, printer jobs. Well known, retries built in. |
-| Guest app | React 19, TypeScript, Vite, Tailwind, PWA | Lightweight, mobile first, no login. |
-| Ops app | React 19, TypeScript, Vite, Tailwind, PWA, role based routes | One app for waiter, cashier, KDS, manager, owner. KDS is a full screen route. |
+| Guest app | React 19, TypeScript, Vite, plain CSS on design tokens, PWA | Lightweight, mobile first, no login. |
+| Ops app | React 19, TypeScript, Vite, plain CSS on design tokens, PWA, role based routes | One app for waiter, cashier, KDS, manager, owner. KDS is a full screen route. |
+| Design system | Hallmark "Console" theme: graphite surfaces, Host Grotesk for reading, Atkinson Hyperlegible Mono for figures, amber for people and actions, blue for instrument readings. Tokens in `frontend/packages/ui/src/styles/tokens.css`. | One look across both apps; every colour and font goes through a token so per-client branding is a token swap. |
 | Edge | Caddy | Automatic TLS, serves the built frontends, proxies API and WebSockets. |
 | Files | S3 (menu images, invoices PDF, payslips, DB backups) | Cheap, durable, keeps the instance stateless except for Postgres. |
 | Printing | Server side ESC/POS over LAN from the worker, through a small print agent on a restaurant PC or Pi when the server is in the cloud | Cloud server cannot reach a LAN printer directly. The print agent polls a print queue over HTTPS. |
@@ -179,7 +180,8 @@ restaurant/
   frontend/
     apps/guest/       guest PWA
     apps/ops/         staff, KDS, manager, owner PWA
-    packages/ui/      shared components and design tokens
+    packages/ui/      shared components, tokens.css, base.css, app.css
+    packages/data/    mock data until the API exists
     packages/api/     generated TypeScript client from the OpenAPI schema
   print-agent/        small Python service for LAN printers
   infra/              compose files, Terraform module, client configs (secrets excluded)
