@@ -216,3 +216,31 @@ Each phase ends with a tagged release and a demo script in `docs/reference/`.
 5. Print agent on a restaurant device for LAN printers. Unavoidable with a cloud server
    unless the client buys cloud-capable printers. Recommendation: build the agent.
 6. Monorepo with backend, frontend, print agent and infra together. Recommendation: yes.
+
+## 12. As built
+
+Where the build differs from the plan above. The plan stays as the intent; this section is the record.
+
+- **Modules.** Identity (users, roles, devices, outlets, settings, flags, audit, realtime, printing queue) lives in `core`; stations live in `catalog`; payment providers live in `billing/providers.py` rather than a separate `payments` module; the print queue is its own `printing` module; the guest API is its own `guest` module that calls the other services.
+- **Realtime.** A WebSocket at `/ws` (not under `/api/v1`) with stored events and replay by id. Redis carries events between processes.
+- **Hooks.** Modules react to each other through an in-process hook registry (`core.hooks`), inside the caller's transaction, so inventory, loyalty, alerts and printing never need a call back into the module that fired the event.
+- **Frontend.** One typed client package (`@rms/api`) generated from the OpenAPI schema; TanStack Query for data; the guest and ops apps are separate Vite builds served by Caddy on two hostnames.
+- **Deployment.** The Compose stack is `api`, `worker`, `beat`, `web` (Caddy plus both builds), `postgres` and `redis`. Terraform creates the instance, address, bucket and DNS. Migrations run when the API starts.
+- **Print agent.** A separate Python package in `print-agent/` that polls over HTTPS and prints to TCP, USB or file targets.
+
+### Not built, on purpose
+
+- A payment gateway adapter (added per client after the deal).
+- Takeaway, counter, phone and delivery orders (phase 2; orders keep a `channel` field).
+- Offline mode.
+
+### Limits to know
+
+- PDF export exists for invoices and payslips only. Reports export CSV.
+- The setting `waiter_call_alert_minutes` exists but no alert uses it yet.
+- Modifier options do not deduct stock; only the dish recipe does.
+- After a bill is issued, a single line cannot be credited; void the whole bill instead.
+- A guest can redeem points only on an open bill.
+- Staff ordering on the ops app does not offer choices and add-ons; guests do.
+- The audit log has an API but no screen.
+- WhatsApp Cloud and payment gateway code is tested against mocks, not live accounts.
