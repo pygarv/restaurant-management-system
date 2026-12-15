@@ -35,6 +35,10 @@ RANK = {"queued": 0, "sending": 1, "sent": 2, "delivered": 3, "read": 4}
 # ---- queueing ----------------------------------------------------------------------------------
 
 
+def customer_phone(customer: Customer) -> str:
+    return decrypt(customer.phone_enc)
+
+
 async def enqueue(
     session: AsyncSession,
     outlet_id: uuid.UUID,
@@ -47,6 +51,7 @@ async def enqueue(
     when: datetime | None = None,
     needs_consent: bool | None = None,
     send_soon: bool = False,
+    skip_reason: str | None = None,
 ) -> OutboundMessage:
     """Queue a message. Marketing, and anything tied to a customer who must agree, is skipped
     unless the customer has opted in."""
@@ -66,6 +71,8 @@ async def enqueue(
     )
     if needs_consent and (customer is None or customer.erased or not customer.whatsapp_opt_in):
         row.status, row.skip_reason = "skipped", "no_consent"
+    elif skip_reason:
+        row.status, row.skip_reason = "skipped", skip_reason
     elif tpl.category == "marketing":
         row.cost = int(
             await flags.get_setting(session, outlet_id, "campaigns.cost_per_message_paise")

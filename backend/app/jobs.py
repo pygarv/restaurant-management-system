@@ -8,6 +8,8 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.campaigns import segments
+from app.campaigns import service as campaigns
 from app.core.models import Outlet
 from app.customers import service as customers
 from app.db import commit, get_sessionmaker
@@ -52,3 +54,15 @@ async def expire_loyalty_points() -> int:
 
 async def sweep_no_shows() -> int:
     return await for_each_outlet(lambda s, o: floor.mark_no_shows(s, o.id))
+
+
+async def compute_customer_features() -> int:
+    return await for_each_outlet(lambda s, o: segments.compute_features(s, o.id))
+
+
+async def run_journeys() -> int:
+    return await for_each_outlet(campaigns.run_journeys_for)
+
+
+async def launch_due_campaigns() -> int:
+    return await for_each_outlet(lambda s, o: campaigns.launch_due(s, o.id))
