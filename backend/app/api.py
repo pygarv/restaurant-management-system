@@ -13,6 +13,7 @@ from app.floor import router as floor_router
 from app.guest import router as guest_router
 from app.inventory import router as inventory_router
 from app.kitchen import router as kitchen_router
+from app.messaging import router as messaging_router
 from app.orders import router as orders_router
 from app.printing import router as printing_router
 from app.staff import router as staff_router
@@ -24,6 +25,7 @@ api.include_router(floor_router.router)
 api.include_router(orders_router.router)
 api.include_router(inventory_router.router)
 api.include_router(kitchen_router.router)
+api.include_router(messaging_router.router)
 api.include_router(printing_router.router)
 api.include_router(staff_router.router)
 api.include_router(billing_router.router)
