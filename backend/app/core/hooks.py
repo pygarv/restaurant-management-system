@@ -46,7 +46,7 @@ async def collect(name: str, session: AsyncSession, **payload: Any) -> list[Any]
     return [await fn(session, **payload) for fn in list(_providers.get(name, []))]
 
 
-def clear() -> None:
-    """Test helper."""
-    _handlers.clear()
-    _providers.clear()
+def clear(name: str) -> None:
+    """Test helper: drop the handlers and providers of one event."""
+    _handlers.pop(name, None)
+    _providers.pop(name, None)

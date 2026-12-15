@@ -220,7 +220,7 @@ async def place_order(
         raise Conflict("This table's session has ended")
     items = await build_items(session, outlet_id, data.items, "dine_in")
     accept_now = placed_by == "staff" or bool(
-        await flags.get_setting(session, outlet_id, "orders.guest_auto_accept")
+        await flags.get_setting(session, outlet_id, "auto_accept_orders")
     )
     order = Order(
         outlet_id=outlet_id,

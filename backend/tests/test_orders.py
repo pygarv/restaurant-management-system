@@ -23,6 +23,7 @@ class Setup:
 
 async def setup_floor(client: httpx.AsyncClient, owner: Headers) -> Setup:
     ratelimit.reset()
+    await client.put(f"{API}/settings/auto_accept_orders", json={"value": False}, headers=owner)
     cat = (await client.post(f"{API}/categories", json={"name": "Mains"}, headers=owner)).json()
     dal = (
         await client.post(
@@ -344,3 +345,12 @@ def test_derive_status() -> None:
     assert derive_status(["ready", "preparing"]) == "preparing"
     assert derive_status(["cancelled"]) == "cancelled"
     assert derive_status(["placed", "ready"]) == "placed"
+
+
+async def test_guest_auto_accept_setting(client: httpx.AsyncClient, owner: Headers) -> None:
+    st = await setup_floor(client, owner)
+    await client.put(f"{API}/settings/auto_accept_orders", json={"value": True}, headers=owner)
+    r = await client.post(
+        f"{API}/guest/orders", json={"items": [{"item_id": st.naan["id"]}]}, headers=st.guest
+    )
+    assert r.json()["status"] == "accepted"
