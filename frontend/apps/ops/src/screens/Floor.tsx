@@ -21,6 +21,8 @@ export function Floor() {
     onSuccess: () => { refresh("/bills"); nav("/billing"); },
     onError: (e: unknown) => setMessage(errorMessage(e)),
   });
+  const move = $api.useMutation("post", "/api/v1/sessions/{session_id}/move", { ...done, onSuccess: () => { setSelected(null); refresh("/floor", "/tables"); } });
+  const closeSession = $api.useMutation("post", "/api/v1/sessions/{session_id}/close", { ...done, onSuccess: () => { setSelected(null); refresh("/floor", "/tables"); } });
   const solve = $api.useMutation("post", "/api/v1/requests/{request_id}/resolve", { onSuccess: () => refresh("/requests") });
 
   return (
@@ -78,6 +80,15 @@ export function Floor() {
                       <Button variant="primary" block onClick={() => nav(`/floor/${sel.table.id}`)}>{sel.state === "occupied" ? "Open order" : "Take an order"}</Button>
                       {sel.state !== "occupied" && sel.state !== "cleaning" && <Button block onClick={() => seat.mutate({ params: { path: { table_id: sel.table.id } }, body: {} })}>Seat guests</Button>}
                       {sel.session && <Button block onClick={() => openBill.mutate({ params: { path: { session_id: sel.session!.id } } })}>Go to billing</Button>}
+                      {sel.session && (
+                        <label className="small">Move guests to
+                          <select className="input" value="" onChange={(e) => e.target.value && move.mutate({ params: { path: { session_id: sel.session!.id } }, body: { table_id: e.target.value } })}>
+                            <option value="">Choose a free table</option>
+                            {f.tables.filter((x) => x.state === "free").map((x) => <option key={x.table.id} value={x.table.id}>Table {x.table.number}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      {sel.session && <Button block onClick={() => { if (window.confirm("Close this table without a bill? Use this only when nothing was ordered.")) closeSession.mutate({ params: { path: { session_id: sel.session!.id } } }); }}>Close without billing</Button>}
                       {sel.state === "cleaning" && <Button block onClick={() => clean.mutate({ params: { path: { table_id: sel.table.id } } })}>Mark clean</Button>}
                     </div>
                   </div>

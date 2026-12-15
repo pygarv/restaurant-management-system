@@ -21,6 +21,8 @@ function BillDetail({ id }: { id: string }) {
   const discount = $api.useMutation("post", "/api/v1/bills/{bill_id}/discounts", done("Discount added."));
   const offer = $api.useMutation("post", "/api/v1/bills/{bill_id}/offer", done("Offer applied."));
   const print = $api.useMutation("post", "/api/v1/bills/{bill_id}/print", done("Sent to the printer."));
+  const voidBill = $api.useMutation("post", "/api/v1/bills/{bill_id}/void", done("Bill voided."));
+  const refund = $api.useMutation("post", "/api/v1/bills/{bill_id}/payments/{payment_id}/refund", done("Refunded."));
   const field = (e: React.FormEvent<HTMLFormElement>, name: string) => String(new FormData(e.currentTarget).get(name) ?? "").trim();
 
   return (
@@ -55,6 +57,10 @@ function BillDetail({ id }: { id: string }) {
                     <Button variant="primary" size="lg" block disabled={pay.isPending} onClick={() => pay.mutate({ ...path, body: { method, amount: b.balance, tip: 0 } })}>Mark paid</Button>
                   </>
                 )}
+                {b.status === "paid" && b.payments.filter((x) => x.status === "paid" && x.amount - x.refunded > 0).map((x) => (
+                  <Button key={x.id} size="sm" onClick={() => { const r = window.prompt("Reason for the refund?")?.trim(); if (r) refund.mutate({ params: { path: { bill_id: id, payment_id: x.id } }, body: { amount: x.amount - x.refunded, reason: r } }); }}>Refund {rupees(x.amount - x.refunded)} ({x.method})</Button>
+                ))}
+                {(b.status === "open" || b.status === "issued") && <Button size="sm" variant="ghost" onClick={() => { const r = window.prompt("Why is this bill being voided? Nothing is charged.")?.trim(); if (r) voidBill.mutate({ ...path, body: { reason: r } }); }}>Void bill</Button>}
                 <div className="row">
                   <Button size="sm" onClick={() => print.mutate(path)}>Print</Button>
                   {b.status === "paid" && <Button size="sm" onClick={() => void download(`/api/v1/bills/${id}/invoice.pdf`, `${b.invoice_number ?? "invoice"}.pdf`.replace("/", "-"))}>Invoice PDF</Button>}
@@ -89,22 +95,55 @@ function BillDetail({ id }: { id: string }) {
   );
 }
 
+function DayClose() {
+  const summary = $api.useQuery("get", "/api/v1/billing/day-summary", {});
+  const [message, setMessage] = useState("");
+  const close = $api.useMutation("post", "/api/v1/billing/day-close", { onSuccess: () => { setMessage(""); refresh("/billing", "/reports"); }, onError: (e) => setMessage(errorMessage(e)) });
+  return (
+    <Panel title="Close the day" meta="Count the cash drawer, then close. Reports and the owner summary use this.">
+      <Async query={summary}>
+        {(d) => (
+          <div className="panel__body stack" style={{ gap: "var(--space-xs)" }}>
+            <div className="readings">
+              <div><span className="muted small">Bills paid</span><div className="measured">{d.bills_paid}</div></div>
+              <div><span className="muted small">Gross</span><div className="measured">{rupees(d.gross)}</div></div>
+              <div><span className="muted small">Cash expected</span><div className="measured">{rupees(d.expected_cash)}</div></div>
+            </div>
+            {d.open_sessions > 0 && <p className="small muted">{d.open_sessions} tables are still open and {d.unsettled_bills} bills are unsettled.</p>}
+            {d.closed ? <Chip tone="ok">Closed{d.variance !== null && d.variance !== undefined ? `, cash difference ${rupees(d.variance)}` : ""}</Chip> : (
+              <form className="row" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); close.mutate({ body: { counted_cash: Math.round(Number(f.get("cash")) * 100), force: f.get("force") === "on", note: String(f.get("note") ?? "") || null } }); }}>
+                <Field label="Cash counted in rupees" name="cash" type="number" min={0} step="0.01" required />
+                <Field label="Note" name="note" />
+                <label className="small"><input type="checkbox" name="force" /> Close even with open tables</label>
+                <Button type="submit" variant="primary" disabled={close.isPending}>Close day</Button>
+              </form>
+            )}
+            <Notice>{message}</Notice>
+          </div>
+        )}
+      </Async>
+    </Panel>
+  );
+}
+
 export function Billing() {
   const bills = $api.useQuery("get", "/api/v1/bills", { params: { query: { limit: 60 } } });
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <>
       <PageHead title="Billing" sub="Open and issued bills. Pick one to settle." />
-      <Async query={bills} isEmpty={(l) => l.filter((b) => b.status === "open" || b.status === "issued").length === 0} emptyTitle="No bills waiting" emptyBody="Bills appear here when a table asks for the bill or is billed from the floor.">
+      <Async query={bills}>
         {(list) => {
           const waiting = list.filter((b) => b.status === "open" || b.status === "issued");
           const id = picked ?? waiting[0]?.id;
+          if (waiting.length === 0) return <div className="stack"><p className="muted">No bills waiting. They appear when a table asks for the bill or is billed from the floor.</p><DayClose /></div>;
           return (
             <div className="stack">
               <div className="cats" role="group" aria-label="Bills">
                 {waiting.map((b) => <button key={b.id} type="button" aria-pressed={id === b.id} onClick={() => setPicked(b.id)}>Table {b.table_number ?? "?"}, {rupees(b.total)} <span className="muted xs">{minutesSince(b.created_at)} min</span></button>)}
               </div>
               {id && <BillDetail id={id} key={id} />}
+              <DayClose />
             </div>
           );
         }}
