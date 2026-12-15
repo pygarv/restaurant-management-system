@@ -53,7 +53,10 @@ async def _target_session(
     table = await get_scoped(session, Table, data.table_id, p.outlet_id, "Table")
     busy = await floor.open_session_ids_for_tables(session, p.outlet_id, [table.id])
     if table.id in busy:
-        return await floor.get_open_session(session, p.outlet_id, busy[table.id])
+        sitting = await floor.get_open_session(session, p.outlet_id, busy[table.id])
+        if sitting.waiter_id is None and p.can("floor.write"):
+            sitting.waiter_id = p.user_id  # the first waiter to serve a QR table owns it
+        return sitting
     if not p.can("floor.write"):
         raise Forbidden("You cannot seat guests")
     return await floor.seat(session, p.outlet_id, table, waiter_id=p.user_id)
