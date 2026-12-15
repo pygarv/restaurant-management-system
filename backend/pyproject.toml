@@ -19,7 +19,11 @@ dependencies = [
   "redis>=5.2",
   "reportlab>=4.2",
   "tzdata",
+  "python-multipart>=0.0.20",
 ]
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.35"]
 
 [dependency-groups]
 dev = [
@@ -54,7 +58,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "reportlab.*", "kombu.*", "asyncpg.*"]
+module = ["celery.*", "reportlab.*", "kombu.*", "asyncpg.*", "boto3.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

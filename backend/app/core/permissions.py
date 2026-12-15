@@ -7,6 +7,7 @@ from collections.abc import Iterable
 PERMISSIONS: dict[str, str] = {
     "catalog.read": "View the menu",
     "catalog.write": "Edit categories, items and prices",
+    "catalog.availability": "Mark dishes sold out or available",
     "floor.read": "View tables and the floor",
     "floor.write": "Seat guests, move and merge tables, edit the floor plan",
     "reservations.read": "View reservations",
@@ -54,6 +55,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         "Billing and the counter",
         [
             "catalog.read",
+            "catalog.availability",
             "floor.read",
             "floor.write",
             "reservations.read",
@@ -85,7 +87,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     ),
     "kitchen": (
         "Prepares orders",
-        ["catalog.read", "catalog.write", "orders.read", "kitchen.read", "kitchen.write"],
+        ["catalog.read", "catalog.availability", "orders.read", "kitchen.read", "kitchen.write"],
     ),
 }
 
