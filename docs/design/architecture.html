@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant Management System: Architecture</title>
+<style>
+  :root{--ink:#1d1b17;--muted:#6b665d;--line:#e4dfd5;--bg:#faf8f3;--card:#fff;--accent:#c2410c;--accent2:#1e5a8a;--green:#2e6b3a;--soft:#f3eee4}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--ink);color:#f5f1e8;padding:40px 24px}
+  header .wrap{max-width:1100px;margin:0 auto}
+  header h1{margin:0 0 8px;font-size:30px;font-weight:650}
+  header p{margin:0;color:#c9c2b4;max-width:760px}
+  nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:5}
+  nav .wrap{max-width:1100px;margin:0 auto;padding:10px 24px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+  nav a{color:var(--accent2);text-decoration:none}
+  main{max-width:1100px;margin:0 auto;padding:24px}
+  section{margin:40px 0}
+  h2{font-size:24px;margin:0 0 6px;padding-top:8px}
+  h3{font-size:18px;margin:24px 0 8px}
+  .lead{color:var(--muted);margin:0 0 18px;max-width:800px}
+  .plain{background:var(--soft);border-left:4px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+  .plain b{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--soft);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#efeae0;padding:1px 5px;border-radius:4px}
+  pre{background:#1d1b17;color:#efe9db;padding:16px;border-radius:8px;overflow:auto;font-size:13.5px;line-height:1.45}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h4{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);margin:0 4px 4px 0}
+  /* diagram */
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;overflow:auto}
+  .layer{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:0}
+  .box{border:2px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px;text-align:center;background:#fff}
+  .box small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .box.client{border-color:var(--accent)}
+  .box.app{border-color:var(--accent2)}
+  .box.data{border-color:var(--green)}
+  .box.ext{border-style:dashed}
+  .arrow{text-align:center;color:var(--muted);font-size:13px;padding:6px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .step{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+  .step.n{border-color:var(--accent2)}
+  .sep{color:var(--muted)}
+  ol.steps li{margin:6px 0}
+  footer{color:var(--muted);font-size:13px;padding:30px 24px;text-align:center}
+  @media print{nav{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Restaurant Management System: Architecture</h1>
+  <p>Version 1.0, approved 15 December 2026. One standard product, demoed to restaurant owners and deployed separately for each client on AWS. Covers QR ordering, kitchen display, POS and billing, reservations, staff, recipe-driven inventory, loyalty, and AI-run WhatsApp outreach.</p>
+</div></header>
+<nav><div class="wrap">
+  <a href="#overview">Overview</a><a href="#diagram">System diagram</a><a href="#tech">Tech stack</a><a href="#modules">Backend modules</a><a href="#lifecycle">Order lifecycle</a><a href="#data">Data model</a><a href="#sessions">Sessions and security</a><a href="#realtime">Realtime</a><a href="#ai">AI outreach</a><a href="#printing">Printing</a><a href="#deploy">Deployment</a><a href="#repo">Repository</a><a href="#phases">Build phases</a>
+</div></nav>
+<main>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p class="lead">A modular monolith: one Python backend, one database, one background worker, two web apps. Everything is packaged as Docker images and runs on a single small AWS instance per client.</p>
+  <div class="plain"><b>In plain words.</b> Instead of many small services that talk to each other over the network, we build one well-organised backend program. It is split into clear modules internally (menu, orders, billing, staff, and so on) so it stays maintainable, but it runs as one unit. That is the cheapest and simplest thing to run for a restaurant that does about a thousand orders a day, and it can grow five times before we need to change anything.</div>
+  <div class="grid g3">
+    <div class="card"><h4>Guest app</h4><p>Opens from the table QR on any phone browser. Browse, order, track, call staff, pay, rate, join loyalty. No install, no login.</p></div>
+    <div class="card"><h4>Operations app</h4><p>One app for all staff. Waiters, cashier, kitchen screen, manager and owner each see their own screens based on role.</p></div>
+    <div class="card"><h4>Backend API</h4><p>Python FastAPI. Owns all rules: prices, taxes, stock, permissions, payments. Phones never decide money.</p></div>
+    <div class="card"><h4>Worker</h4><p>Runs things in the background: WhatsApp sends, campaign planning, nightly reports, stock alerts, print jobs.</p></div>
+    <div class="card"><h4>Database</h4><p>PostgreSQL holds everything. Redis passes live events between the API and the screens and queues worker jobs.</p></div>
+    <div class="card"><h4>Outside services</h4><p>WhatsApp Cloud API, a payment gateway chosen per client, any OpenAI-compatible LLM, S3 for images and backups.</p></div>
+  </div>
+</section>
+
+<section id="diagram">
+  <h2>System diagram</h2>
+  <div class="diagram">
+    <div class="layer">
+      <div class="box client">Guests' phones<small>scan table QR</small></div>
+      <div class="box client">Waiter and cashier tablets<small>Android, PIN login</small></div>
+      <div class="box client">Kitchen display<small>TV stick or tablet</small></div>
+      <div class="box client">Manager and owner<small>PC or phone</small></div>
+    </div>
+    <div class="arrow">&#8595; HTTPS and WebSockets &#8595;</div>
+    <div class="layer">
+      <div class="box app">Guest web app<small>React PWA</small></div>
+      <div class="box app">Operations web app<small>React PWA, role based routes</small></div>
+    </div>
+    <div class="arrow">&#8595; served and proxied by &#8595;</div>
+    <div class="layer"><div class="box app" style="min-width:420px">Caddy<small>automatic TLS, static files, reverse proxy to API and WebSockets</small></div></div>
+    <div class="arrow">&#8595;</div>
+    <div class="layer">
+      <div class="box app" style="min-width:260px">FastAPI backend<small>REST API, WebSocket hub, 13 domain modules</small></div>
+      <div class="box app" style="min-width:260px">Celery worker and beat<small>jobs, schedules, retries</small></div>
+    </div>
+    <div class="arrow">&#8595; reads and writes &#8595;</div>
+    <div class="layer">
+      <div class="box data">PostgreSQL 16<small>all business data, append-only ledgers</small></div>
+      <div class="box data">Redis<small>live event fan-out, job queue, rate limits</small></div>
+      <div class="box data">S3<small>menu images, invoice PDFs, backups</small></div>
+    </div>
+    <div class="arrow">&#8595; integrations, all behind adapters &#8595;</div>
+    <div class="layer">
+      <div class="box ext">WhatsApp Cloud API<small>client's own number</small></div>
+      <div class="box ext">Payment gateway<small>sandbox for demo, real one per client</small></div>
+      <div class="box ext">LLM API<small>OpenAI compatible, configurable</small></div>
+      <div class="box ext">Print agent<small>small service on restaurant LAN</small></div>
+    </div>
+  </div>
+  <div class="plain"><b>Reading the diagram.</b> Top to bottom: people and devices, then the two web apps they use, then Caddy which handles encryption and routing, then the backend and worker, then storage, then outside services. Every outside service sits behind an adapter so it can be swapped by configuration, not by rewriting code.</div>
+</section>
+
+<section id="tech">
+  <h2>Tech stack</h2>
+  <p class="lead">Chosen for cost, maintainability by a small team, and fit with the existing Python standard.</p>
+  <table>
+    <tr><th style="width:17%">Part</th><th style="width:33%">Technology</th><th>Why</th></tr>
+    <tr><td>Backend</td><td>Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2</td><td>Typed, quick to build, async works well with WebSockets. One process serves the API and the live connections.</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 16</td><td>Transactions keep bills and stock consistent. JSONB stores flexible per-client settings.</td></tr>
+    <tr><td>Realtime</td><td>FastAPI WebSockets with Redis pub/sub</td><td>Kitchen screens, floor views and guest trackers update within a second. Redis lets several API processes share events.</td></tr>
+    <tr><td>Background jobs</td><td>Celery with Redis broker, Celery beat for schedules</td><td>WhatsApp sends, campaign runs, nightly reports, stock alerts, printing. Retries and scheduling built in and widely known.</td></tr>
+    <tr><td>Guest app</td><td>React 19, TypeScript, Vite, Tailwind, PWA</td><td>Small bundle, loads fast on 4G, mobile first.</td></tr>
+    <tr><td>Operations app</td><td>React 19, TypeScript, Vite, Tailwind, PWA, role based routing</td><td>One build for waiter, cashier, KDS, manager and owner. Installable to the home screen; no app store.</td></tr>
+    <tr><td>Edge</td><td>Caddy</td><td>Free automatic TLS certificates, serves the built frontends, proxies API and WebSocket traffic.</td></tr>
+    <tr><td>Files</td><td>Amazon S3</td><td>Images, invoice and payslip PDFs, nightly database backups. Keeps the instance disposable except for Postgres.</td></tr>
+    <tr><td>Messaging</td><td>Meta WhatsApp Cloud API</td><td>Per-client credentials, approved template registry, delivery webhooks, STOP handling.</td></tr>
+    <tr><td>AI</td><td>Any OpenAI-compatible chat API</td><td>Base URL, model and key are configuration, so cheap or free providers can be used per client. Strict JSON outputs, validated server side.</td></tr>
+    <tr><td>Payments</td><td>Provider interface; sandbox adapter first, Razorpay as first real adapter</td><td>Gateway chosen per client after the deal. Switching is configuration.</td></tr>
+    <tr><td>Printing</td><td>ESC/POS over LAN via a small Python print agent</td><td>A cloud server cannot reach a printer on restaurant Wi-Fi, so an agent on a local device pulls the print queue.</td></tr>
+    <tr><td>Infra</td><td>Docker Compose on one EC2 instance, Terraform module per client, GitHub Actions</td><td>Lowest running cost, one-hour client setup, images built once and pulled everywhere.</td></tr>
+    <tr><td>Quality</td><td>uv, ruff, mypy strict, pytest with Postgres container; pnpm, eslint, vitest, Playwright</td><td>Typed and tested end to end, including the ordering flow in a real browser.</td></tr>
+  </table>
+</section>
+
+<section id="modules">
+  <h2>Backend modules</h2>
+  <p class="lead">One codebase with strict boundaries. Each module owns its tables, its service layer and its API routes. Modules call each other's service functions, never each other's tables.</p>
+  <table>
+    <tr><th style="width:16%">Module</th><th>Owns</th><th style="width:36%">Plain explanation</th></tr>
+    <tr><td><code>core</code></td><td>config, feature flags, auth, outlets, audit log, realtime bus, print queue</td><td>The plumbing every other module uses. Feature flags switch modules on or off per client.</td></tr>
+    <tr><td><code>catalog</code></td><td>categories, items, variants, modifiers, combos, availability, pricing</td><td>The menu.</td></tr>
+    <tr><td><code>floor</code></td><td>sections, tables, QR tokens, seating sessions, reservations</td><td>Where guests sit, which QR belongs to which table, bookings.</td></tr>
+    <tr><td><code>orders</code></td><td>orders, order items, status lifecycle, guest requests</td><td>What was ordered and where it is in the process. Also "call waiter".</td></tr>
+    <tr><td><code>kitchen</code></td><td>stations, routing, ticket views, prep timing</td><td>Which kitchen screen shows which items, and how long they take.</td></tr>
+    <tr><td><code>billing</code></td><td>bills, taxes, discounts, invoices, splits, day close, refunds</td><td>Turning orders into GST invoices and closing the day.</td></tr>
+    <tr><td><code>payments</code></td><td>provider interface, adapters, payment records, webhooks</td><td>Taking money online or recording cash and card, through whichever gateway the client picks.</td></tr>
+    <tr><td><code>staff</code></td><td>users, roles, PIN login, shifts, attendance, leave, payroll, tips</td><td>Everything about employees.</td></tr>
+    <tr><td><code>inventory</code></td><td>ingredients, recipes, stock ledger, purchases, wastage, counts, alerts</td><td>Every dish has a recipe. Ordering a dish deducts its ingredients automatically.</td></tr>
+    <tr><td><code>customers</code></td><td>profiles, consent, merge, loyalty points, wallet ledger, tiers</td><td>Who the guests are, whether they agreed to messages, their points and wallet.</td></tr>
+    <tr><td><code>campaigns</code></td><td>segments, templates, campaigns, journeys, offer codes, attribution, AI planner</td><td>The AI marketing brain and its guardrails.</td></tr>
+    <tr><td><code>messaging</code></td><td>WhatsApp adapter, send queue, delivery status, opt-out handling</td><td>Actually sending WhatsApp messages and reading the replies.</td></tr>
+    <tr><td><code>reports</code></td><td>queries and exports over read-only views</td><td>Dashboards and CSV or PDF exports.</td></tr>
+  </table>
+</section>
+
+<section id="lifecycle">
+  <h2>Order lifecycle: the backbone</h2>
+  <div class="flow">
+    <span class="step n">placed</span><span class="sep">&#8594;</span><span class="step n">accepted</span><span class="sep">&#8594;</span><span class="step n">preparing</span><span class="sep">&#8594;</span><span class="step n">ready</span><span class="sep">&#8594;</span><span class="step n">served</span><span class="sep">&#8594;</span><span class="step n">billed</span><span class="sep">&#8594;</span><span class="step n">paid</span><span class="sep">&nbsp;&nbsp;|&nbsp;&nbsp;</span><span class="step">cancelled (any state before billed)</span>
+  </div>
+  <div class="plain"><b>Why it matters.</b> Every status change is written to an events table and broadcast on the live bus. The kitchen screen, the waiter's list, the guest's tracker, inventory deduction and loyalty points all react to those events instead of being wired to each other. Adding takeaway or delivery later means adding a channel value, not rewriting flows.</div>
+</section>
+
+<section id="data">
+  <h2>Data model, key tables</h2>
+  <p class="lead">Every row carries an outlet id so one deployment can hold several outlets of the same business. Money is stored in paise as integers. Timestamps are UTC.</p>
+  <div class="grid g2">
+    <div class="card"><h4>Core and staff</h4><p><code>outlets</code> <code>feature_flags</code> <code>settings</code> <code>audit_log</code> <code>users</code> <code>roles</code> <code>role_permissions</code> <code>user_outlets</code> <code>shifts</code> <code>attendance</code> <code>leave_requests</code> <code>payroll_runs</code> <code>payslips</code> <code>tips</code></p></div>
+    <div class="card"><h4>Menu and floor</h4><p><code>categories</code> <code>menu_items</code> <code>item_variants</code> <code>modifier_groups</code> <code>modifiers</code> <code>combos</code> <code>item_availability</code> <code>sections</code> <code>tables</code> <code>seating_sessions</code> <code>reservations</code></p></div>
+    <div class="card"><h4>Orders and kitchen</h4><p><code>orders</code> <code>order_items</code> <code>order_item_modifiers</code> <code>order_events</code> <code>guest_requests</code> <code>kitchen_stations</code> <code>station_routes</code></p></div>
+    <div class="card"><h4>Billing and payments</h4><p><code>bills</code> <code>bill_items</code> <code>bill_taxes</code> <code>discounts</code> <code>invoices</code> (immutable, numbered per outlet and financial year) <code>day_closes</code> <code>payments</code> <code>payment_attempts</code> <code>refunds</code></p></div>
+    <div class="card"><h4>Inventory</h4><p><code>ingredients</code> <code>recipes</code> <code>recipe_lines</code> <code>stock_ledger</code> (append only) <code>purchases</code> <code>purchase_lines</code> <code>stock_counts</code></p></div>
+    <div class="card"><h4>Customers and campaigns</h4><p><code>customers</code> <code>customer_consents</code> <code>customer_tags</code> <code>customer_features</code> <code>loyalty_accounts</code> <code>points_ledger</code> <code>wallet_ledger</code> <code>tiers</code> <code>segments</code> <code>message_templates</code> <code>campaigns</code> <code>campaign_recipients</code> <code>journeys</code> <code>journey_runs</code> <code>offer_codes</code> <code>offer_redemptions</code> <code>outbound_messages</code> <code>inbound_messages</code> <code>print_jobs</code></p></div>
+  </div>
+  <div class="plain"><b>Two rules.</b> Ledgers for stock, points and wallet are append only: balances are computed from history, never edited in place, so nothing silently disappears. Invoices are never changed after issue; corrections are credit notes. Both are what an accountant and a GST audit expect.</div>
+</section>
+
+<section id="sessions">
+  <h2>Sessions and security</h2>
+  <div class="grid g2">
+    <div class="card"><h4>Guests</h4><p>Scanning <code>/t/{qr_token}</code> sets a signed cookie tied to that table and its open seating session. Guests see only their own session's orders. Orders are rate limited per table and per IP. Giving a phone number and confirming a WhatsApp OTP unlocks the loyalty page.</p></div>
+    <div class="card"><h4>Staff</h4><p>Email or phone plus password on personal devices. A 4 to 6 digit PIN switches users on shared devices such as the counter tablet, after that device is registered once. Short lived JWT access tokens, refresh tokens in HTTP-only cookies, permissions carried per role.</p></div>
+    <div class="card"><h4>Money rules</h4><p>The server computes every price, tax and total. The phone sends item ids and quantities only. Every discount, void, refund and bill edit is written to the audit log with who, when and why.</p></div>
+    <div class="card"><h4>Privacy</h4><p>Phone numbers encrypted at rest and masked for staff below manager. Marketing consent stored with timestamp and source. STOP replies honoured immediately. Data stays in AWS Mumbai. The LLM never receives phone numbers.</p></div>
+  </div>
+</section>
+
+<section id="realtime">
+  <h2>Realtime updates</h2>
+  <p class="lead">Channels: <code>outlet:{id}:kitchen:{station}</code>, <code>outlet:{id}:floor</code>, <code>table:{id}</code>, <code>outlet:{id}:requests</code>.</p>
+  <div class="plain"><b>How it works.</b> After the API commits a change to the database it publishes a small event to Redis. The WebSocket layer pushes it to every screen subscribed to that channel. If a tablet drops Wi-Fi, it reconnects with the id of the last event it saw and the server replays what it missed from the events table. The kitchen never loses a ticket.</div>
+</section>
+
+<section id="ai">
+  <h2>AI outreach pipeline</h2>
+  <p class="lead">The AI proposes; the system validates; the manager approves; the worker sends. The model never touches money, phone numbers or the send button.</p>
+  <ol class="steps">
+    <li><b>Nightly features job.</b> Plain SQL computes per-customer attributes: days since last visit, visits in 30 and 90 days, spend, favourite category, tier, consent, last rating. Stored in <code>customer_features</code>. No LLM.</li>
+    <li><b>Planner.</b> Weekly or on demand, the backend gives the LLM a compact summary (segment sizes, recent campaign results, calendar and festivals, menu highlights, remaining budget, approved template library) and asks for campaign proposals in a strict JSON schema: segment rule, template id, variables, offer definition, send window, expected cost.</li>
+    <li><b>Validation.</b> The backend checks each proposal: segment rule compiles, template exists and is approved by Meta, offer is within policy, cost is within budget. Invalid proposals are returned once for repair, then dropped.</li>
+    <li><b>Approval.</b> Proposals appear in the operations app. The manager edits, approves or rejects. Approved journeys (welcome, win-back, birthday) run automatically from then on.</li>
+    <li><b>Execution.</b> At send time the worker expands the segment, applies consent, frequency caps and quiet hours, generates per-recipient variables and offer codes, and queues WhatsApp sends with rate limiting. Delivery and read receipts return by webhook.</li>
+    <li><b>Attribution.</b> Redeeming an offer code at billing links revenue to the campaign. Results feed the next planning round and a plain-language report.</li>
+  </ol>
+  <div class="plain"><b>Why a cheap model is fine here.</b> The model only chooses among validated building blocks and fills in text. Everything it outputs is checked by code before anyone sees it, so a mid-tier OpenAI-compatible model is enough and the main cost is WhatsApp messages, not AI.</div>
+  <h3>WhatsApp constraints we design around</h3>
+  <div class="grid g2">
+    <div class="card"><h4>Approved templates only</h4><p>Marketing messages must use templates pre-approved by Meta. The AI composes inside the template library and proposes new templates for approval when it wants a new format.</p></div>
+    <div class="card"><h4>Opt-in and quality</h4><p>Consent is required before any marketing message. Blocks and low ratings reduce sending limits, so frequency caps and relevance protect the client's number.</p></div>
+    <div class="card"><h4>Per-client account</h4><p>Each restaurant uses its own number and Meta Business account. We run the verification during onboarding and document it in a runbook.</p></div>
+    <div class="card"><h4>Cost</h4><p>Meta charges per marketing message delivered, billed to the client. The planner works under a monthly budget cap set by the manager.</p></div>
+  </div>
+</section>
+
+<section id="printing">
+  <h2>Printing</h2>
+  <div class="plain"><b>The problem.</b> Receipt and kitchen printers sit on the restaurant's Wi-Fi, and the server is in the cloud, which cannot reach them. <b>The answer.</b> A small Python print agent runs on any always-on device in the restaurant (the counter PC or a Raspberry Pi). It polls the server's print queue over HTTPS and sends ESC/POS jobs to the printers. If the agent is offline, jobs wait and print when it returns.</div>
+</section>
+
+<section id="deploy">
+  <h2>Deployment: one client, one instance</h2>
+  <table>
+    <tr><th>Resource</th><th>Spec</th><th style="width:26%">Approx monthly cost, Mumbai, INR</th></tr>
+    <tr><td>EC2 <code>t4g.small</code></td><td>ARM, 2 vCPU, 2 GB. Runs Caddy, API, worker, Postgres and Redis with Docker Compose.</td><td>about 1,300</td></tr>
+    <tr><td>EBS 30 GB gp3</td><td>Database and container storage</td><td>about 250</td></tr>
+    <tr><td>S3</td><td>Images, invoices, backups, under 20 GB</td><td>under 100</td></tr>
+    <tr><td>Elastic IP and data transfer</td><td></td><td>100 to 300</td></tr>
+    <tr><td>Route 53</td><td>One hosted zone</td><td>about 50</td></tr>
+    <tr><td><b>Total</b></td><td></td><td><b>about 1,800 to 2,000</b></td></tr>
+  </table>
+  <p style="color:var(--muted);font-size:14px">Outside AWS: WhatsApp messages and payment gateway fees are billed to the client. LLM usage is small.</p>
+  <div class="grid g2">
+    <div class="card"><h4>Upgrade path</h4><p>When a client grows: move to <code>t4g.medium</code>, then move Postgres to RDS. Only the compose file and the database URL change. No code changes.</p></div>
+    <div class="card"><h4>Per-client differences</h4><p>Environment variables, the settings and feature flag tables, branding assets in S3, and a <code>client.yaml</code> in the infra folder. One codebase, one set of images for every client.</p></div>
+    <div class="card"><h4>Operations</h4><p>Nightly <code>pg_dump</code> to S3 with 30 day retention and a monthly restore test. Uptime checks and error reporting for all clients on one dashboard we own.</p></div>
+    <div class="card"><h4>New client setup</h4><p>A Terraform module creates the instance, security group, S3 bucket and DNS record and bootstraps Compose. Target: a new client live in under an hour.</p></div>
+  </div>
+</section>
+
+<section id="repo">
+  <h2>Repository layout</h2>
+  <p class="lead">A single repository under the standard delivery framework (issue, feature branch from dev, PRs to dev, uat and release, SemVer tags, changelog).</p>
+<pre>restaurant/
+  backend/            FastAPI app, modules under app/&lt;module&gt;/, tests/
+  frontend/
+    apps/guest/       guest PWA
+    apps/ops/         staff, KDS, manager, owner PWA
+    packages/ui/      shared components and design tokens
+    packages/api/     TypeScript client generated from the OpenAPI schema
+  print-agent/        small Python service for LAN printers
+  infra/              compose files, Terraform module, client configs (no secrets)
+  docs/               requirements, design, process, runbooks, reference
+  CHANGELOG.md</pre>
+</section>
+
+<section id="phases">
+  <h2>Build phases</h2>
+  <table>
+    <tr><th style="width:18%">Phase</th><th>Delivers</th><th style="width:30%">Demo moment</th></tr>
+    <tr><td>1. Ordering core</td><td>Catalog, floor and QR, guest ordering, kitchen display, waiter screen, billing with GST, sandbox payment, printing, reservations</td><td>Scan, order, see it in the kitchen, pay, print the bill</td></tr>
+    <tr><td>2. Operations</td><td>Staff module (roster, attendance, leave, payroll, tips), inventory with recipes, reports</td><td>Order a dish, watch the stock move, close the day, run payroll</td></tr>
+    <tr><td>3. Growth</td><td>Customers, consent, loyalty points and wallet, WhatsApp messaging, AI campaigns and journeys, attribution</td><td>Pay the bill, get a WhatsApp, come back with an offer code</td></tr>
+    <tr><td>4. Client readiness</td><td>Terraform client deploy, branding, feature flags, onboarding runbook (Meta, gateway, printers), first real payment adapter</td><td>Spin up a new client in an hour</td></tr>
+  </table>
+  <p style="color:var(--muted);font-size:14px">Each phase ends with a tagged release and a demo script.</p>
+  <h3>Decisions confirmed on 15 December 2026</h3>
+  <span class="tag">FastAPI over Django</span><span class="tag">Single EC2 with Compose per client</span><span class="tag">Celery for jobs</span><span class="tag">One operations app for all roles</span><span class="tag">Build the print agent</span><span class="tag">Monorepo</span>
+</section>
+
+</main>
+<footer>Source documents: docs/requirements.md v0.3 and docs/design/architecture.md v1.0.</footer>
+</body>
+</html>
