@@ -8,6 +8,7 @@ from app.billing import router as billing_router
 from app.catalog import router as catalog_router
 from app.core import router as core_router
 from app.core import ws
+from app.customers import router as customers_router
 from app.floor import router as floor_router
 from app.guest import router as guest_router
 from app.kitchen import router as kitchen_router
@@ -23,5 +24,7 @@ api.include_router(kitchen_router.router)
 api.include_router(printing_router.router)
 api.include_router(billing_router.router)
 api.include_router(billing_router.guest)
+api.include_router(customers_router.router)
+api.include_router(customers_router.guest)
 api.include_router(guest_router.router)
 api.include_router(ws.router)
