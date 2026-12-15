@@ -9,10 +9,12 @@ from app.core import router as core_router
 from app.core import ws
 from app.floor import router as floor_router
 from app.guest import router as guest_router
+from app.orders import router as orders_router
 
 api = APIRouter(prefix="/api/v1")
 api.include_router(core_router.router)
 api.include_router(catalog_router.router)
 api.include_router(floor_router.router)
+api.include_router(orders_router.router)
 api.include_router(guest_router.router)
 api.include_router(ws.router)
