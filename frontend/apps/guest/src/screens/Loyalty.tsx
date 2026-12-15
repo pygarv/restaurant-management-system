@@ -1,28 +1,25 @@
-import { rupees } from "@rms/data";
-import { LinkButton, Stat } from "@rms/ui";
+import { rupees } from "@rms/api";
+import { Async, LinkButton, Stat } from "@rms/ui";
+import { $api } from "../api";
 
 export function Loyalty() {
+  const me = $api.useQuery("get", "/api/v1/guest/customer", {}, { retry: false });
   return (
     <main className="guest__main">
-      <div className="stack" style={{ gap: "var(--space-xs)" }}>
-        <h1>Anita, you are Gold.</h1>
-        <p className="muted">Points on every rupee. Wallet top-ups earn 10% extra.</p>
-      </div>
-      <div className="readings">
-        <Stat label="Points" value="2,640" />
-        <Stat label="Wallet" value={rupees(120000)} />
-        <Stat label="Visits" value="14" />
-      </div>
-      <section className="panel" aria-label="Recent activity">
-        <header className="panel__head"><h2>Recent</h2></header>
-        <table className="table">
-          <tbody>
-            <tr><td><span className="measured instrument">12 Dec</span></td><td>Dinner, table 9</td><td className="num person">+213</td></tr>
-            <tr><td><span className="measured instrument">02 Dec</span></td><td>Wallet top-up</td><td className="num">{rupees(110000)}</td></tr>
-            <tr><td><span className="measured instrument">28 Nov</span></td><td>Birthday dessert, redeemed</td><td className="num">0</td></tr>
-          </tbody>
-        </table>
-      </section>
+      <h1>Rewards and wallet</h1>
+      <Async query={me}>
+        {(c) => (
+          <>
+            <p className="muted">{c.name ? `${c.name}, ` : ""}{c.tier ? `you are ${c.tier}.` : "thanks for dining with us."}</p>
+            <div className="readings">
+              <Stat label="Points" value={String(c.points ?? 0)} />
+              <Stat label="Worth" value={rupees(c.points_value ?? 0)} />
+              <Stat label="Wallet" value={rupees(c.wallet ?? 0)} />
+            </div>
+          </>
+        )}
+      </Async>
+      <p className="small muted">Share your phone number at billing to start earning.</p>
       <div className="row">
         <LinkButton to="/menu" variant="primary">Order</LinkButton>
         <LinkButton to="/reserve">Book a table</LinkButton>

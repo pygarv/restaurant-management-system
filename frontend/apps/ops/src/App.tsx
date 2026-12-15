@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LayoutGrid, ChefHat, Receipt, CalendarClock, Gauge, UtensilsCrossed, Package, Users, Contact, MessageSquare, Settings as Cog, BarChart3 } from "lucide-react";
 import { Shell, type NavItem } from "@rms/ui";
+import { can, staffAuth, useRealtime } from "@rms/api";
+import { queryClient } from "./api";
 import { Login } from "./screens/Login";
 import { Dashboard } from "./screens/Dashboard";
 import { Floor } from "./screens/Floor";
@@ -16,29 +18,38 @@ import { Campaigns } from "./screens/Campaigns";
 import { Reports } from "./screens/Reports";
 import { SettingsScreen } from "./screens/Settings";
 
-const nav: NavItem[] = [
-  { to: "/dashboard", label: "Today", icon: Gauge, group: "" },
-  { to: "/floor", label: "Floor", icon: LayoutGrid, group: "Service" },
-  { to: "/kitchen", label: "Kitchen", icon: ChefHat, group: "Service" },
-  { to: "/billing", label: "Billing", icon: Receipt, group: "Service" },
-  { to: "/reservations", label: "Reservations", icon: CalendarClock, group: "Service" },
-  { to: "/menu", label: "Menu", icon: UtensilsCrossed, group: "Manage" },
-  { to: "/inventory", label: "Inventory", icon: Package, group: "Manage" },
-  { to: "/staff", label: "Staff", icon: Users, group: "Manage" },
-  { to: "/customers", label: "Customers", icon: Contact, group: "Grow" },
-  { to: "/campaigns", label: "Campaigns", icon: MessageSquare, group: "Grow" },
-  { to: "/reports", label: "Reports", icon: BarChart3, group: "Grow" },
-  { to: "/settings", label: "Settings", icon: Cog, group: "Grow" },
+const nav: (NavItem & { needs: string })[] = [
+  { to: "/dashboard", label: "Today", icon: Gauge, group: "", needs: "reports.read" },
+  { to: "/floor", label: "Floor", icon: LayoutGrid, group: "Service", needs: "floor.read" },
+  { to: "/kitchen", label: "Kitchen", icon: ChefHat, group: "Service", needs: "kitchen.read" },
+  { to: "/billing", label: "Billing", icon: Receipt, group: "Service", needs: "billing.read" },
+  { to: "/reservations", label: "Reservations", icon: CalendarClock, group: "Service", needs: "reservations.read" },
+  { to: "/menu", label: "Menu", icon: UtensilsCrossed, group: "Manage", needs: "catalog.read" },
+  { to: "/inventory", label: "Inventory", icon: Package, group: "Manage", needs: "inventory.read" },
+  { to: "/staff", label: "Staff", icon: Users, group: "Manage", needs: "staff.read" },
+  { to: "/customers", label: "Customers", icon: Contact, group: "Grow", needs: "customers.read" },
+  { to: "/campaigns", label: "Campaigns", icon: MessageSquare, group: "Grow", needs: "campaigns.read" },
+  { to: "/reports", label: "Reports", icon: BarChart3, group: "Grow", needs: "reports.read" },
+  { to: "/settings", label: "Settings", icon: Cog, group: "Grow", needs: "settings.write" },
 ];
 
 export function App() {
   const { pathname } = useLocation();
-  if (pathname === "/login") return <Login />;
+  const session = staffAuth.use();
+  useRealtime(
+    queryClient,
+    session?.access ?? null,
+    session ? ["kitchen", "floor", "requests", "orders", "billing", "alerts", "reservations"].map((t) => `outlet:${session.outletId}:${t}`) : [],
+  );
+  if (!session) return pathname === "/login" ? <Login /> : <Navigate to="/login" replace />;
+  if (pathname === "/login") return <Navigate to="/floor" replace />;
   if (pathname === "/kitchen") return <Kitchen />;
+  const outlet = session.outlets.find((o) => o.id === session.outletId);
+  const items = nav.filter((n) => can(session, n.needs));
   return (
-    <Shell items={nav} user="Kavita Rao" role="Manager">
+    <Shell items={items} user={session.user.name} role={session.role} outletName={outlet?.name ?? ""} onSignOut={() => staffAuth.set(null)}>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to={items[0]?.to ?? "/floor"} replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/floor" element={<Floor />} />
         <Route path="/floor/:table" element={<TableOrder />} />

@@ -161,3 +161,7 @@
 /* Reading row */
 .readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--rule-hair); background: var(--color-rule); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
 .readings > * { background: var(--color-paper-2); color: var(--color-ink); padding: var(--space-md); }
+
+.notice { margin: 0; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-pill); font-size: var(--text-sm); }
+.notice--bad { color: var(--color-bad); background: var(--color-bad-soft); }
+.notice--ok { color: var(--color-ok); background: var(--color-ok-soft); }

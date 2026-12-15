@@ -164,7 +164,7 @@ export function useRegionState(initial: RegionState = "full"): [RegionState, () 
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; group?: string }
 
-export function Shell({ items, user, role, children }: { items: NavItem[]; user: string; role: string; children: ReactNode }) {
+export function Shell({ items, user, role, outletName, onSignOut, children }: { items: NavItem[]; user: string; role: string; outletName?: string; onSignOut?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const groups = Array.from(new Set(items.map((i) => i.group ?? "")));
   return (
@@ -173,7 +173,7 @@ export function Shell({ items, user, role, children }: { items: NavItem[]; user:
         <div className="spread">
           <Link to="/" className="brand" aria-label="Home">
             <span className="brand__mark" aria-hidden="true" />
-            <span>Tadka House<small>Connaught Place</small></span>
+            <span>{outletName ?? ""}<small>Restaurant</small></span>
           </Link>
           <Button variant="ghost" size="sm" className="menu-toggle" aria-label="Close menu" icon={X} onClick={() => setOpen(false)} />
         </div>
@@ -193,6 +193,7 @@ export function Shell({ items, user, role, children }: { items: NavItem[]; user:
         <div className="shell__user">
           <span className="avatar" aria-hidden="true">{user.split(" ").map((w) => w[0]).join("")}</span>
           <span>{user}<br /><span className="muted xs">{role}</span></span>
+          {onSignOut && <Button variant="ghost" size="sm" onClick={onSignOut}>Sign out</Button>}
         </div>
       </aside>
       <main className="shell__main">
@@ -215,4 +216,25 @@ export function Bars({ values, labels, label }: { values: number[]; labels: stri
       <div className="bars__labels">{labels.map((l) => <span key={l}>{l}</span>)}</div>
     </figure>
   );
+}
+
+// Live data regions
+
+interface QueryLike<T> { data: T | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }
+
+/** Shows loading, error and empty states around live data, then the content. */
+export function Async<T>({ query, isEmpty, emptyTitle = "Nothing here yet", emptyBody, children }: { query: QueryLike<T>; isEmpty?: (data: T) => boolean; emptyTitle?: string; emptyBody?: string; children: (data: T) => ReactNode }) {
+  if (query.isPending) return <Skeleton />;
+  if (query.isError || query.data === undefined) {
+    const message = query.error instanceof Error ? query.error.message : "Please check the connection and try again.";
+    return <ErrorState title="Could not load this" body={message} onRetry={() => void query.refetch()} />;
+  }
+  if (isEmpty?.(query.data)) return <EmptyState title={emptyTitle} body={emptyBody} />;
+  return <>{children(query.data)}</>;
+}
+
+/** An inline message for the result of an action. */
+export function Notice({ tone = "bad", children }: { tone?: "bad" | "ok"; children: ReactNode }) {
+  if (!children) return null;
+  return <p className={`notice notice--${tone}`} role={tone === "bad" ? "alert" : "status"}>{children}</p>;
 }
