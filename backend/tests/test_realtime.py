@@ -129,7 +129,7 @@ async def test_hooks_run_in_order_and_can_be_cleared(db: AsyncSession) -> None:
 
     await hooks.fire("demo.event", db, value="x")
     assert seen == ["1:x", "2:x"]
-    hooks.clear()
+    hooks.clear("demo.event")
     await hooks.fire("demo.event", db, value="y")
     assert seen == ["1:x", "2:x"]
 
