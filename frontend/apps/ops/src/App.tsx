@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { LayoutGrid, ChefHat, Receipt, CalendarClock, Gauge, UtensilsCrossed, Package, Users, Contact, MessageSquare, Settings as Cog, BarChart3, QrCode } from "lucide-react";
+import { LayoutGrid, ChefHat, Receipt, CalendarClock, Gauge, UtensilsCrossed, Package, Users, Contact, MessageSquare, Settings as Cog, BarChart3, QrCode, Wrench } from "lucide-react";
 import { Shell, type NavItem } from "@rms/ui";
 import { can, staffAuth, useRealtime } from "@rms/api";
 import { queryClient } from "./api";
@@ -17,6 +17,7 @@ import { Customers } from "./screens/Customers";
 import { Campaigns } from "./screens/Campaigns";
 import { Reports } from "./screens/Reports";
 import { QrSheet } from "./screens/QrSheet";
+import { Setup } from "./screens/Setup";
 import { SettingsScreen } from "./screens/Settings";
 
 const nav: (NavItem & { needs: string })[] = [
@@ -32,6 +33,7 @@ const nav: (NavItem & { needs: string })[] = [
   { to: "/customers", label: "Customers", icon: Contact, group: "Grow", needs: "customers.read" },
   { to: "/campaigns", label: "Campaigns", icon: MessageSquare, group: "Grow", needs: "campaigns.read" },
   { to: "/reports", label: "Reports", icon: BarChart3, group: "Grow", needs: "reports.read" },
+  { to: "/setup", label: "Setup", icon: Wrench, group: "Grow", needs: "floor.manage" },
   { to: "/settings", label: "Settings", icon: Cog, group: "Grow", needs: "settings.write" },
 ];
 
@@ -64,6 +66,7 @@ export function App() {
         <Route path="/customers" element={<Customers />} />
         <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/setup" element={<Setup />} />
         <Route path="/settings" element={<SettingsScreen />} />
       </Routes>
     </Shell>
