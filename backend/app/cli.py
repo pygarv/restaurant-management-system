@@ -54,6 +54,43 @@ async def create_user(args: argparse.Namespace) -> None:
         print(f"user {user.id} created")
 
 
+async def seed_demo(args: argparse.Namespace) -> None:
+    import httpx
+
+    from app.main import app
+    from app.seed import DEMO_PASSWORD, STAFF
+    from app.seed import seed_demo as run_seed
+
+    await init_outlet(
+        argparse.Namespace(
+            code=args.code,
+            name=args.name,
+            gstin=args.gstin,
+            owner_name="Owner",
+            owner_email=args.owner_email,
+            owner_password=args.owner_password,
+        )
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://seed"
+    ) as client:
+        login = await client.post(
+            "/api/v1/auth/login",
+            json={"identifier": args.owner_email, "password": args.owner_password},
+        )
+        if login.status_code != 200:
+            sys.exit(f"could not sign in as the owner: {login.text}")
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        try:
+            report = await run_seed(client, headers)
+        except RuntimeError as exc:
+            sys.exit(str(exc))
+    print("demo data created:", ", ".join(f"{n} {k}" for k, n in report.items()))
+    print(f"staff sign in with their email and the password {DEMO_PASSWORD}")
+    for name, role, email, pin, *_ in STAFF:
+        print(f"  {role:8} {name:14} {email}  PIN {pin}")
+
+
 def dump_openapi(args: argparse.Namespace) -> None:
     from app.main import app
 
@@ -83,6 +120,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--password")
     p.add_argument("--pin")
     p.set_defaults(run=create_user)
+
+    p = sub.add_parser("seed-demo", help="create the Tadka House demo outlet with sample data")
+    p.add_argument("--code", default="TADKA")
+    p.add_argument("--name", default="Tadka House")
+    p.add_argument("--gstin", default="07AAACT1234A1Z5")
+    p.add_argument("--owner-email", default="owner@tadkahouse.example")
+    p.add_argument("--owner-password", default="Owner@1234")
+    p.set_defaults(run=seed_demo)
 
     p = sub.add_parser("dump-openapi", help="write the OpenAPI schema to a file")
     p.add_argument("path")
