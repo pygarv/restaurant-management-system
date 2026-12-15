@@ -29,6 +29,24 @@ async def fire(name: str, session: AsyncSession, **payload: Any) -> None:
         await handler(session, **payload)
 
 
+_providers: dict[str, list[Callable[..., Awaitable[Any]]]] = defaultdict(list)
+
+
+def provide(name: str) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
+    """Register a function that answers a question another module asks."""
+
+    def register(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+        _providers[name].append(fn)
+        return fn
+
+    return register
+
+
+async def collect(name: str, session: AsyncSession, **payload: Any) -> list[Any]:
+    return [await fn(session, **payload) for fn in list(_providers.get(name, []))]
+
+
 def clear() -> None:
     """Test helper."""
     _handlers.clear()
+    _providers.clear()
