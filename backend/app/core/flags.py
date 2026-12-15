@@ -34,6 +34,7 @@ SETTING_DEFAULTS: dict[str, Any] = {
     "inventory.deduct_on": "placed",
     "prices_include_tax": False,
     "service_charge_percent": 0,
+    "payments.provider": "sandbox",
     "google_review_link": "",
     "owner_phone": "",
     "large_order_alert_paise": 500000,

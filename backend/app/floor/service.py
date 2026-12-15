@@ -557,3 +557,24 @@ async def mark_no_shows(session: AsyncSession, outlet_id: uuid.UUID) -> int:
     for row in rows:
         await set_reservation_status(session, outlet_id, row, "no_show")
     return len(rows)
+
+
+async def reopen_session(session: AsyncSession, outlet_id: uuid.UUID, row: SeatingSession) -> None:
+    """Undo a close, for example when a paid bill is voided. The table must still be free."""
+    if row.status != "closed":
+        return
+    busy = await open_session_ids_for_tables(session, outlet_id, [row.table_id])
+    if row.table_id in busy:
+        raise Conflict("The table has a new party, so this visit cannot be reopened")
+    row.status = "open"
+    row.closed_at = None
+    table = await session.get(Table, row.table_id)
+    if table:
+        table.needs_cleaning = False
+    await emit(
+        session,
+        outlet_id,
+        floor_channel(outlet_id),
+        "table.seated",
+        {"table_id": str(row.table_id), "session_id": str(row.id)},
+    )

@@ -101,3 +101,38 @@ def render_kot(
     if note:
         r.rule().wrapped(f"Order note: {note}")
     return r.cut()
+
+
+def render_bill(bill: object, items: list[object], table: int | None) -> bytes:
+    """A customer bill with the GST breakup. `bill` and `items` are billing rows."""
+    seller = getattr(bill, "seller", {}) or {}
+    r = Receipt()
+    r.align("center").bold().line(str(seller.get("trade_name") or seller.get("name") or ""))
+    r.bold(False)
+    if seller.get("address"):
+        r.wrapped(str(seller["address"]))
+    if seller.get("gstin"):
+        r.line(f"GSTIN {seller['gstin']}")
+    r.rule("=").bold().line("TAX INVOICE").bold(False).align("left")
+    r.columns(f"No {getattr(bill, 'invoice_number', '')}", f"Table {table or '-'}")
+    issued = getattr(bill, "issued_at", None)
+    if issued:
+        r.line(issued.strftime("%d %b %Y  %H:%M"))
+    r.rule()
+    for it in items:
+        qty, name = getattr(it, "quantity", 1), str(getattr(it, "name", ""))
+        r.wrapped(f"{qty} x {name}")
+        r.columns("", money(getattr(it, "gross", 0)))
+    r.rule()
+    r.columns("Subtotal", money(getattr(bill, "net", 0)))
+    if getattr(bill, "discount", 0):
+        r.columns("Discount", "-" + money(bill.discount))  # type: ignore[attr-defined]
+    if getattr(bill, "service_charge", 0):
+        r.columns("Service charge", money(bill.service_charge))  # type: ignore[attr-defined]
+    r.columns("CGST", money(getattr(bill, "cgst", 0)))
+    r.columns("SGST", money(getattr(bill, "sgst", 0)))
+    if getattr(bill, "round_off", 0):
+        r.columns("Round off", money(bill.round_off))  # type: ignore[attr-defined]
+    r.rule().bold().big().columns("TOTAL", money(getattr(bill, "total", 0))).big(False).bold(False)
+    r.align("center").line().line("Thank you for dining with us")
+    return r.cut()
