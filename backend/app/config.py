@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:5173"
     default_timezone: str = "Asia/Kolkata"
 
+    media_dir: str = "media"
+    media_base_url: str = "http://localhost:8000/media"
+    s3_bucket: str | None = None
+    s3_region: str = "ap-south-1"
+
     max_failed_logins: int = 5
     lockout_minutes: int = 10
 
