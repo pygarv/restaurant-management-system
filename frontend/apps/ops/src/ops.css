@@ -66,3 +66,14 @@
 
 
 @media (prefers-reduced-motion: reduce) { .shell__side { transition: none; } }
+
+.qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(0, 200px)); gap: var(--space-md); }
+.qr { margin: 0; display: grid; gap: var(--space-xs); justify-items: center; padding: var(--space-sm); border: 1px solid var(--color-rule); border-radius: var(--radius-card); break-inside: avoid; }
+.qr figcaption { display: grid; justify-items: center; }
+.qr__blank { width: 160px; height: 160px; }
+
+@media print {
+  :root { --color-paper: Canvas; --color-paper-2: Canvas; --color-ink: CanvasText; --color-ink-2: CanvasText; --color-muted: GrayText; --color-rule: GrayText; }
+  .shell__side, .menu-toggle, .page-head button { display: none; }
+  .shell { display: block; }
+}

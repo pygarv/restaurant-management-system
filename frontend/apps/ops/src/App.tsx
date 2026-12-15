@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { LayoutGrid, ChefHat, Receipt, CalendarClock, Gauge, UtensilsCrossed, Package, Users, Contact, MessageSquare, Settings as Cog, BarChart3 } from "lucide-react";
+import { LayoutGrid, ChefHat, Receipt, CalendarClock, Gauge, UtensilsCrossed, Package, Users, Contact, MessageSquare, Settings as Cog, BarChart3, QrCode } from "lucide-react";
 import { Shell, type NavItem } from "@rms/ui";
 import { can, staffAuth, useRealtime } from "@rms/api";
 import { queryClient } from "./api";
@@ -16,6 +16,7 @@ import { StaffScreen } from "./screens/Staff";
 import { Customers } from "./screens/Customers";
 import { Campaigns } from "./screens/Campaigns";
 import { Reports } from "./screens/Reports";
+import { QrSheet } from "./screens/QrSheet";
 import { SettingsScreen } from "./screens/Settings";
 
 const nav: (NavItem & { needs: string })[] = [
@@ -24,6 +25,7 @@ const nav: (NavItem & { needs: string })[] = [
   { to: "/kitchen", label: "Kitchen", icon: ChefHat, group: "Service", needs: "kitchen.read" },
   { to: "/billing", label: "Billing", icon: Receipt, group: "Service", needs: "billing.read" },
   { to: "/reservations", label: "Reservations", icon: CalendarClock, group: "Service", needs: "reservations.read" },
+  { to: "/qr", label: "QR codes", icon: QrCode, group: "Manage", needs: "floor.manage" },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed, group: "Manage", needs: "catalog.read" },
   { to: "/inventory", label: "Inventory", icon: Package, group: "Manage", needs: "inventory.read" },
   { to: "/staff", label: "Staff", icon: Users, group: "Manage", needs: "staff.read" },
@@ -55,6 +57,7 @@ export function App() {
         <Route path="/floor/:table" element={<TableOrder />} />
         <Route path="/billing" element={<Billing />} />
         <Route path="/reservations" element={<Reservations />} />
+        <Route path="/qr" element={<QrSheet />} />
         <Route path="/menu" element={<MenuAdmin />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/staff" element={<StaffScreen />} />
