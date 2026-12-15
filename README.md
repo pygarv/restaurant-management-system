@@ -26,4 +26,17 @@ make deps-up          # Postgres and Redis on ports 55432 and 56379
 make ci               # every check, same as CI
 ```
 
-Run the pieces from their own README files once they exist: `backend/README.md`, `frontend/README.md`.
+Run the pieces from their own README files: `backend/README.md`, `frontend/README.md`, `print-agent/README.md`.
+
+Try it with demo data:
+
+```
+make deps-up
+cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.cli seed-demo
+make backend                       # API on :8000
+make frontend                      # ops app on :5174, sign in owner@tadkahouse.example / Owner@1234
+```
+
+## Going live for a client
+
+[docs/runbooks/deploy-new-client.md](docs/runbooks/deploy-new-client.md). The production stack is `infra/compose/docker-compose.yml`; the AWS module is `infra/terraform/modules/client-deploy`.

@@ -8,4 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Requirements (`docs/requirements.md`) and architecture (`docs/design/`).
-- Frontend prototype: pnpm workspace with the guest app (8 screens), the operations app (14 screens), shared UI package with the Console design tokens, and mock data.
+- Frontend prototype: pnpm workspace with the guest app, the operations app and the shared UI package with the Console design tokens.
+- Backend (FastAPI, PostgreSQL, Redis, Celery): core (identity, outlets, settings, flags, audit, realtime), catalog, floor and reservations, orders, kitchen and printing, billing with GST and day close, customers with loyalty and wallet, recipe-driven inventory, staff with attendance, leave and payroll, WhatsApp messaging, AI-assisted campaigns and journeys, reports and owner alerts.
+- Demo outlet (`seed-demo`, "Tadka House") and an end-to-end test of a full evening.
+- Print agent for LAN thermal printers.
+- Both apps wired to the live API through a generated typed client, with realtime updates; ops screens for setup, service, people and growth; printable table QR codes.
+- Docker images, production Compose stack, backup and restore scripts, Terraform module for one client on EC2.
+- Runbooks, security notes, API overview and demo script.
+
+### Not included
+- A payment gateway adapter (per client, after the deal), delivery and takeaway orders, offline mode. See `docs/design/architecture.md`, section 12.
