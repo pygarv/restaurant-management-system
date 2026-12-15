@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the repository checks locally. Mirrors docs/github-templates/workflows/ci.yml.
-# Usage: scripts/ci.sh [backend|frontend|infra|all]   (default: all)
+# Usage: scripts/ci.sh [backend|agent|frontend|infra|all]   (default: all)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -30,6 +30,16 @@ backend() {
     run "backend pytest" uv run pytest -q -p no:cacheprovider )
 }
 
+agent() {
+  [ -f print-agent/pyproject.toml ] || { echo "skip agent: not present"; return 0; }
+  ( cd print-agent
+    run "agent sync" uv sync --frozen
+    run "agent ruff" uv run ruff check .
+    run "agent format" uv run ruff format --check .
+    run "agent mypy" uv run mypy src tests
+    run "agent pytest" uv run pytest -q -p no:cacheprovider )
+}
+
 frontend() {
   [ -f frontend/package.json ] || { echo "skip frontend: not present"; return 0; }
   ( cd frontend
@@ -50,10 +60,11 @@ infra() {
 
 case "${1:-all}" in
   backend) backend ;;
+  agent) agent ;;
   frontend) frontend ;;
   infra) infra ;;
-  all) backend; frontend; infra ;;
-  *) echo "usage: $0 [backend|frontend|infra|all]"; exit 2 ;;
+  all) backend; agent; frontend; infra ;;
+  *) echo "usage: $0 [backend|agent|frontend|infra|all]"; exit 2 ;;
 esac
 
 printf '\n== summary\n'

@@ -1,0 +1,14 @@
+[Unit]
+Description=Restaurant print agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/rms-print-agent.env
+ExecStart=/opt/rms-print-agent/.venv/bin/rms-print-agent
+Restart=always
+RestartSec=5
+User=rmsagent
+
+[Install]
+WantedBy=multi-user.target
