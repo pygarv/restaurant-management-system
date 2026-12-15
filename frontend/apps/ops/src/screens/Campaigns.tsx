@@ -1,10 +1,50 @@
 import { useState } from "react";
-import { rupees } from "@rms/api";
+import { dateOf, rupees } from "@rms/api";
 import { Async, PageHead, Panel, Button, Chip, Stat, Notice } from "@rms/ui";
 import { $api, errorMessage, refresh, send, useLoose } from "../api";
 
 type Settings = Record<string, unknown>;
 interface Row { campaign: string; sent: number; redeemed: number; revenue: number; cost: number; net_gain: number }
+
+function Journeys() {
+  const journeys = $api.useQuery("get", "/api/v1/journeys");
+  const done = { onSuccess: () => refresh("/journeys"), onError: () => undefined };
+  const approve = $api.useMutation("post", "/api/v1/journeys/{journey_id}/approve", done);
+  const patch = $api.useMutation("patch", "/api/v1/journeys/{journey_id}", done);
+  return (
+    <Panel title="Automatic messages" meta="Birthday, anniversary and win-back. Each needs approval before it runs.">
+      <Async query={journeys} isEmpty={(j) => j.length === 0} emptyTitle="No journeys set up">
+        {(list) => (
+          <table className="table">
+            <tbody>
+              {list.map((j) => (
+                <tr key={j.id}>
+                  <td><strong>{j.kind}</strong><span className="muted xs">{j.message}</span></td>
+                  <td><Chip tone={j.approved && j.active ? "ok" : "neutral"}>{!j.approved ? "Needs approval" : j.active ? "Running" : "Paused"}</Chip></td>
+                  <td className="row">
+                    {!j.approved && <Button size="sm" variant="primary" onClick={() => approve.mutate({ params: { path: { journey_id: j.id } } })}>Approve</Button>}
+                    {j.approved && <Button size="sm" onClick={() => patch.mutate({ params: { path: { journey_id: j.id } }, body: { active: !j.active } })}>{j.active ? "Pause" : "Resume"}</Button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Async>
+    </Panel>
+  );
+}
+
+function MessageLog() {
+  const messages = $api.useQuery("get", "/api/v1/messages", { params: { query: { limit: 20 } } });
+  return (
+    <Panel title="Recent messages">
+      <Async query={messages} isEmpty={(m) => m.length === 0} emptyTitle="Nothing sent yet">
+        {(list) => <table className="table"><tbody>{list.map((m) => <tr key={m.id}><td className="measured instrument">{dateOf(m.created_at)}</td><td>{m.template}</td><td><Chip tone={m.status === "failed" ? "bad" : m.status === "skipped" ? "neutral" : "ok"}>{m.status}</Chip></td><td className="muted small">{m.skip_reason ?? m.error}</td></tr>)}</tbody></table>}
+      </Async>
+    </Panel>
+  );
+}
 
 export function Campaigns() {
   const list = $api.useQuery("get", "/api/v1/campaigns", { params: { query: {} } });
@@ -70,6 +110,8 @@ export function Campaigns() {
           );
         }}
       </Async>
+      <Journeys />
+      <MessageLog />
     </>
   );
 }
