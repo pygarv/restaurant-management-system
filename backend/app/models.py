@@ -2,5 +2,6 @@
 
 from app.catalog import models as catalog_models
 from app.core import models as core_models
+from app.floor import models as floor_models
 
-__all__ = ["catalog_models", "core_models"]
+__all__ = ["catalog_models", "core_models", "floor_models"]
