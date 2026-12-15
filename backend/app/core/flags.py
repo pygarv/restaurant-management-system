@@ -46,6 +46,11 @@ SETTING_DEFAULTS: dict[str, Any] = {
     "loyalty.paise_per_point": 10,
     "loyalty.min_redeem_points": 100,
     "loyalty.expiry_days": 365,
+    "loyalty.tiers": [
+        {"name": "Silver", "min_spend": 0},
+        {"name": "Gold", "min_spend": 1000000},
+        {"name": "Platinum", "min_spend": 5000000},
+    ],
     "wallet.topup_bonus_percent": 10,
     "campaigns.paused": False,
     "campaigns.weekly_cap": 2,

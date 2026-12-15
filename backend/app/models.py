@@ -3,6 +3,7 @@
 from app.billing import models as billing_models
 from app.catalog import models as catalog_models
 from app.core import models as core_models
+from app.customers import models as customers_models
 from app.floor import models as floor_models
 from app.orders import models as orders_models
 from app.printing import models as printing_models
@@ -11,6 +12,7 @@ __all__ = [
     "billing_models",
     "catalog_models",
     "core_models",
+    "customers_models",
     "floor_models",
     "orders_models",
     "printing_models",

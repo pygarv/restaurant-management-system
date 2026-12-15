@@ -222,6 +222,7 @@ async def remove_discount(session: AsyncSession, bill: Bill, discount_id: uuid.U
         raise NotFound("Discount not found")
     if bill.status != "open":
         raise Conflict("Discounts can only change before the invoice is issued")
+    await hooks.fire("bill.discount_removed", session, bill=bill, discount=row)
     await session.delete(row)
     await session.flush()
     await recompute(session, bill)
@@ -642,6 +643,9 @@ async def day_summary(
     closed = await session.scalar(
         select(DayClose).where(DayClose.outlet_id == outlet_id, DayClose.day == the_day)
     )
+    cash_in = sum(
+        await hooks.collect("day.cash_in", session, outlet_id=outlet_id, start=start, end=end)
+    )
     return s.DaySummary(
         day=the_day,
         bills_paid=bills[0],
@@ -655,7 +659,7 @@ async def day_summary(
         by_method=dict(by_method),
         refunds=refunded,
         tips=tips,
-        expected_cash=by_method.get("cash", 0) - cash_refunds,
+        expected_cash=by_method.get("cash", 0) - cash_refunds + cash_in,
         unsettled_bills=unsettled or 0,
         open_sessions=open_sessions or 0,
         closed=closed is not None,
