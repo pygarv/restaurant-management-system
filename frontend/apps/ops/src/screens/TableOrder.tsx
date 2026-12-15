@@ -22,6 +22,11 @@ export function TableOrder() {
     onSuccess: () => { setLines([]); setMessage(""); refresh("/orders", "/floor", "/kitchen"); },
     onError: (e) => setMessage(errorMessage(e)),
   });
+  const after = { onSuccess: () => { setMessage(""); refresh("/orders", "/floor", "/kitchen"); }, onError: (e: unknown) => setMessage(errorMessage(e)) };
+  const cancelItem = $api.useMutation("post", "/api/v1/order-items/{item_id}/cancel", after);
+  const cancelOrder = $api.useMutation("post", "/api/v1/orders/{order_id}/cancel", after);
+  const reprint = $api.useMutation("post", "/api/v1/orders/{order_id}/reprint-kot", after);
+  const ask = (what: string) => window.prompt(`Why is ${what} being cancelled?`)?.trim() || null;
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const add = (l: Omit<Line, "qty">, d: number) =>
     setLines((all) => {
@@ -86,7 +91,14 @@ export function TableOrder() {
                 <Panel title="Already ordered" meta={`${existing.data?.length ?? 0} tickets`}>
                   {!existing.data || existing.data.length === 0 ? <div className="state"><h3>No orders yet</h3></div> : (
                     <ul className="ticket__lines">
-                      {existing.data.flatMap((o) => o.items.map((l) => <li key={l.id}><span className="ticket__qty">{l.quantity}</span><span>{l.name} <span className="muted xs">{l.status}</span></span></li>))}
+                      {existing.data.map((o) => (
+                        <li key={o.id} style={{ display: "block" }}>
+                          <div className="spread small"><strong>Order {o.number}</strong><span className="row"><Button size="sm" variant="ghost" onClick={() => reprint.mutate({ params: { path: { order_id: o.id } } })}>Reprint</Button>{o.status !== "cancelled" && o.status !== "served" && <Button size="sm" variant="ghost" onClick={() => { const r = ask(`order ${o.number}`); if (r) cancelOrder.mutate({ params: { path: { order_id: o.id } }, body: { reason: r } }); }}>Cancel order</Button>}</span></div>
+                          {o.items.map((l) => (
+                            <div key={l.id} className="spread small"><span><span className="ticket__qty">{l.quantity}</span> {l.name} <span className="muted xs">{l.status}</span></span>{["placed", "accepted", "preparing"].includes(l.status) && <Button size="sm" variant="ghost" onClick={() => { const r = ask(l.name); if (r) cancelItem.mutate({ params: { path: { item_id: l.id } }, body: { reason: r } }); }}>Cancel</Button>}</div>
+                          ))}
+                        </li>
+                      ))}
                     </ul>
                   )}
                 </Panel>
