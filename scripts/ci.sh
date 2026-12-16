@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 export RMS_TEST_DATABASE_URL="${RMS_TEST_DATABASE_URL:-postgresql+asyncpg://rms:rms@localhost:55432/rms_test}"
 export RMS_REDIS_URL="${RMS_REDIS_URL:-redis://localhost:56379/0}"
-FAILED=()
+FAILED=()  # stages run in this shell (no subshells) so failures reach the summary
 
 stage() { printf '\n== %s\n' "$1"; }
 run() {
@@ -22,31 +22,34 @@ deps_up() {
 backend() {
   [ -f backend/pyproject.toml ] || { echo "skip backend: not present"; return 0; }
   deps_up
-  ( cd backend
+  cd "$ROOT/backend"
     run "backend sync" uv sync --frozen
     run "backend ruff" uv run ruff check .
     run "backend format" uv run ruff format --check .
     run "backend mypy" uv run mypy app tests
-    run "backend pytest" uv run pytest -q -p no:cacheprovider )
+    run "backend pytest" uv run pytest -q -p no:cacheprovider
+  cd "$ROOT"
 }
 
 agent() {
   [ -f print-agent/pyproject.toml ] || { echo "skip agent: not present"; return 0; }
-  ( cd print-agent
+  cd "$ROOT/print-agent"
     run "agent sync" uv sync --frozen
     run "agent ruff" uv run ruff check .
     run "agent format" uv run ruff format --check .
     run "agent mypy" uv run mypy src tests
-    run "agent pytest" uv run pytest -q -p no:cacheprovider )
+    run "agent pytest" uv run pytest -q -p no:cacheprovider
+  cd "$ROOT"
 }
 
 frontend() {
   [ -f frontend/package.json ] || { echo "skip frontend: not present"; return 0; }
-  ( cd frontend
+  cd "$ROOT/frontend"
     run "frontend install" pnpm install --frozen-lockfile
     run "frontend typecheck" pnpm -r typecheck
     run "frontend test" pnpm -r --if-present test
-    run "frontend build" pnpm -r build )
+    run "frontend build" pnpm -r build
+  cd "$ROOT"
 }
 
 infra() {

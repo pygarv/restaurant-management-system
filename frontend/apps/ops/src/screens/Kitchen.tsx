@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Async, Button, Segmented, Notice } from "@rms/ui";
+import { Async, Button, Segmented, Notice, ThemeToggle } from "@rms/ui";
 import { $api, errorMessage, refresh, send } from "../api";
 
 type Column = { key: string; label: string; to?: "preparing" | "ready"; action: string };
@@ -32,6 +32,7 @@ export function Kitchen() {
       <div className="page-head">
         <div><h1>Kitchen</h1><p>{board.data ? `${board.data.tickets.length} open tickets. Red after ${board.data.target_minutes} minutes.` : "Loading tickets."}</p></div>
         <div className="page-head__actions">
+          <ThemeToggle />
           <Segmented label="Station" value={station} onChange={setStation} options={[{ value: "all", label: "All" }, ...(stations.data ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
           <Link to="/floor" className="btn btn--ghost">Exit</Link>
         </div>

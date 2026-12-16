@@ -1,6 +1,7 @@
-import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { guestAuth, useRealtime } from "@rms/api";
+import { GlassFilter, ThemeToggle } from "@rms/ui";
 import { CartProvider, useCart } from "./cart";
 import { queryClient } from "./api";
 import { Welcome, Join } from "./screens/Welcome";
@@ -15,18 +16,21 @@ import { Reserve } from "./screens/Reserve";
 function Bar() {
   const session = guestAuth.use();
   const { count } = useCart();
-  const { pathname } = useLocation();
-  if (pathname === "/" || !session) return null;
   return (
-    <header className="guest__bar">
+    <header className="guest__bar lg">
       <Link to="/" className="brand" aria-label="Home">
         <span className="brand__mark" aria-hidden="true" />
-        <span>{session.outlet.name}<small>Table {session.table.number}</small></span>
+        {session ? <span>{session.outlet.name}<small>Table {session.table.number}</small></span> : <span>Table ordering</span>}
       </Link>
-      <Link to="/cart" className="btn btn--sm" aria-label={`Cart, ${count} items`}>
-        <ShoppingBag aria-hidden="true" />
-        <span className="measured">{count}</span>
-      </Link>
+      <div className="guest__tools">
+        <ThemeToggle />
+        {session && (
+          <Link to="/cart" className="btn btn--primary btn--sm" aria-label={`Cart, ${count} items`}>
+            <ShoppingBag aria-hidden="true" />
+            <span className="measured">{count}</span>
+          </Link>
+        )}
+      </div>
     </header>
   );
 }
@@ -37,6 +41,7 @@ export function App() {
   return (
     <CartProvider>
       <div className="guest">
+        <GlassFilter />
         <Bar />
         <Routes>
           <Route path="/" element={<Welcome />} />

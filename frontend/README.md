@@ -23,3 +23,7 @@ After an API change, refresh the types:
 cd backend && uv run python -m app.cli dump-openapi ../frontend/packages/api/openapi.json
 cd ../frontend/packages/api && pnpm generate
 ```
+
+## Look and feel
+
+Both apps use one design system in `packages/ui`: liquid glass surfaces over a soft backdrop, Inter, and a saffron accent, in light and dark. The theme follows the device until someone picks one with the sun/moon toggle; the choice is kept per device (`rms.theme` in local storage). Floating chrome (the sidebar, top bars and the guest action bar) also refracts what scrolls under it in Chromium browsers; Safari and Firefox show the same glass without refraction.

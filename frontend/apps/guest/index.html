@@ -4,11 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Order from your table at Tadka House, track it, and pay from your phone." />
-    <meta name="theme-color" content="#1b1b1f" />
+    <meta name="theme-color" content="#f7f5f2" />
+    <script>
+      // Set the theme before the first paint: the saved choice, otherwise the system setting.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("rms.theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <title>Tadka House, table ordering</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

@@ -19,9 +19,9 @@ interface Dash {
 }
 
 function change(now: number, before: number): string {
-  if (before === 0) return now === 0 ? "same as last week" : "nothing last week";
+  if (before === 0) return now === 0 ? "Same" : "New";
   const pct = Math.round(((now - before) / before) * 100);
-  return `${pct >= 0 ? "+" : ""}${pct}% on last week`;
+  return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
 
 export function Dashboard() {
@@ -75,7 +75,7 @@ export function Dashboard() {
                     {d.low_stock > 0 && <li><span className="ticket__qty person">{d.low_stock}</span><span>Ingredients at or below their low level. <Link to="/inventory">Stock</Link></span></li>}
                     {d.open_requests > 0 && <li><span className="ticket__qty person">{d.open_requests}</span><span>Guest requests waiting. <Link to="/floor">Floor</Link></span></li>}
                     {d.campaigns_to_approve > 0 && <li><span className="ticket__qty instrument">{d.campaigns_to_approve}</span><span>Campaign proposals waiting for approval. <Link to="/campaigns">Review</Link></span></li>}
-                    {d.low_stock + d.open_requests + d.campaigns_to_approve === 0 && <li><span>All clear.</span></li>}
+                    {d.low_stock + d.open_requests + d.campaigns_to_approve === 0 && <li><span aria-hidden="true" /><span>All clear. Nothing needs you right now.</span></li>}
                   </ul>
                 </Panel>
                 {d.top_items.length > 0 && (

@@ -40,10 +40,6 @@ export function Welcome() {
   }
   return (
     <main className="guest__main welcome">
-      <div className="brand" style={{ padding: 0 }}>
-        <span className="brand__mark" aria-hidden="true" />
-        <span>{session.outlet.name}<small>Table {session.table.number}</small></span>
-      </div>
       <div className="stack">
         <h1>Table {session.table.number}. Order from here.</h1>
         <p className="lead muted">Browse the menu, order whenever you like, and pay when you are done.</p>
