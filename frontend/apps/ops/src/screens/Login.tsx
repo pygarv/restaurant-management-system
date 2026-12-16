@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Delete } from "lucide-react";
-import { Button, Field, Notice } from "@rms/ui";
+import { Button, Field, GlassFilter, Notice, ThemeToggle } from "@rms/ui";
 import { deviceToken, staffAuth, type StaffSession } from "@rms/api";
 import { errorMessage, fetchClient } from "../api";
 
@@ -105,7 +105,9 @@ export function Login() {
   const [message, setMessage] = useState("");
   return (
     <main className="center">
-      <div className="stack" style={{ alignItems: "center", gap: "var(--space-lg)" }}>
+      <GlassFilter />
+      <ThemeToggle className="login__theme" />
+      <div className="login lg stack">
         <div className="brand"><span className="brand__mark" aria-hidden="true" /><span>Restaurant<small>Staff sign in</small></span></div>
         <h1>{mode === "pin" ? "Enter your PIN" : "Sign in"}</h1>
         <Notice>{message}</Notice>

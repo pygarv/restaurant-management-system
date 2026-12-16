@@ -2,7 +2,10 @@ import type { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes } from "react
 import { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { Menu, X, type LucideIcon } from "lucide-react";
+import { GlassFilter, ThemeToggle } from "./theme";
 import "./styles/app.css";
+
+export { GlassFilter, ThemeToggle, useTheme, setTheme, currentTheme, type Theme } from "./theme";
 
 // Buttons
 
@@ -169,13 +172,14 @@ export function Shell({ items, user, role, outletName, onSignOut, children }: { 
   const groups = Array.from(new Set(items.map((i) => i.group ?? "")));
   return (
     <div className="shell">
-      <aside className="shell__side" data-open={open} id="side-nav">
+      <GlassFilter />
+      <aside className="shell__side lg" data-open={open} id="side-nav">
         <div className="spread">
           <Link to="/" className="brand" aria-label="Home">
             <span className="brand__mark" aria-hidden="true" />
             <span>{outletName ?? ""}<small>Restaurant</small></span>
           </Link>
-          <Button variant="ghost" size="sm" className="menu-toggle" aria-label="Close menu" icon={X} onClick={() => setOpen(false)} />
+          <Button variant="ghost" size="sm" className="menu-toggle icon-btn" aria-label="Close menu" icon={X} onClick={() => setOpen(false)} />
         </div>
         <nav className="nav" aria-label="Main">
           {groups.map((g) => (
@@ -192,12 +196,18 @@ export function Shell({ items, user, role, outletName, onSignOut, children }: { 
         </nav>
         <div className="shell__user">
           <span className="avatar" aria-hidden="true">{user.split(" ").map((w) => w[0]).join("")}</span>
-          <span>{user}<br /><span className="muted xs">{role}</span></span>
-          {onSignOut && <Button variant="ghost" size="sm" onClick={onSignOut}>Sign out</Button>}
+          <span className="shell__who">{user}<span className="muted xs">{role}</span></span>
+          <ThemeToggle />
         </div>
+        {onSignOut && <Button variant="ghost" size="sm" block onClick={onSignOut}>Sign out</Button>}
       </aside>
+      {open && <button type="button" className="shell__scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
       <main className="shell__main">
-        <Button variant="ghost" size="sm" className="menu-toggle" aria-label="Open menu" aria-controls="side-nav" aria-expanded={open} icon={Menu} onClick={() => setOpen(true)} />
+        <div className="shell__top lg">
+          <Button variant="ghost" size="sm" className="icon-btn" aria-label="Open menu" aria-controls="side-nav" aria-expanded={open} icon={Menu} onClick={() => setOpen(true)} />
+          <span className="brand"><span className="brand__mark" aria-hidden="true" />{outletName ?? ""}</span>
+          <ThemeToggle />
+        </div>
         {children}
       </main>
     </div>
