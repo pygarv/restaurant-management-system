@@ -194,6 +194,17 @@ async def test_board_tickets_overdue_and_advance(
     assert sum(s["items_done"] for s in stats) == 2
 
 
+async def test_board_hides_billed_orders(client: httpx.AsyncClient, owner: Headers) -> None:
+    st, _ = await kitchen_setup(client, owner)
+    order = await place(client, st, owner)
+    bill = await client.post(f"{API}/sessions/{order['session_id']}/bill", headers=owner)
+    assert bill.status_code in (200, 201), bill.text
+    issued = await client.post(f"{API}/bills/{bill.json()['id']}/issue", headers=owner)
+    assert issued.status_code == 200, issued.text
+    board = (await client.get(f"{API}/kitchen/board", headers=owner)).json()
+    assert board["tickets"] == []
+
+
 async def test_kitchen_role_can_work_the_board(
     client: httpx.AsyncClient, owner: Headers, make_user: Any, login: Any
 ) -> None:
