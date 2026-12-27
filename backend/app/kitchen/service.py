@@ -27,7 +27,16 @@ async def board(
     session: AsyncSession, outlet_id: uuid.UUID, station_id: uuid.UUID | None
 ) -> s.Board:
     target = int(await flags.get_setting(session, outlet_id, "prep_target_minutes"))
-    q = select(OrderItem).where(OrderItem.outlet_id == outlet_id, OrderItem.status.in_(OPEN))
+    # Items of billed, paid or cancelled orders can no longer move, so they stay off the board.
+    q = (
+        select(OrderItem)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(
+            OrderItem.outlet_id == outlet_id,
+            OrderItem.status.in_(OPEN),
+            Order.status.not_in(orders.FROZEN_ORDER),
+        )
+    )
     if station_id:
         q = q.where(OrderItem.station_id == station_id)
     rows = (await session.scalars(q.order_by(OrderItem.accepted_at, OrderItem.id))).all()
