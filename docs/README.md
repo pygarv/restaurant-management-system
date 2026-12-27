@@ -6,6 +6,6 @@
 - [process/README.md](process/README.md): how work moves from issue to release.
 - github-templates/: PR and issue templates and the CI workflow template.
 - [security/README.md](security/README.md): controls, operator checklist, known limits.
-- Runbooks: [deploy a new client](runbooks/deploy-new-client.md), [WhatsApp](runbooks/whatsapp.md), [payments](runbooks/payments.md), [printers](runbooks/printers.md), [backup and restore](runbooks/backup-restore.md), [demo data](runbooks/demo-data.md).
+- Runbooks: [deploy a new client](runbooks/deploy-new-client.md), [WhatsApp](runbooks/whatsapp.md), [payments](runbooks/payments.md), [printers](runbooks/printers.md), [backup and restore](runbooks/backup-restore.md), [demo data](runbooks/demo-data.md), [public demo on Render](runbooks/render-demo.md).
 - Reference: [API overview](reference/api.md), [demo script](reference/demo-script.md).
 - [../frontend/README.md](../frontend/README.md): how to run the guest and operations apps.

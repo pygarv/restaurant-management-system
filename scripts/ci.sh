@@ -58,7 +58,7 @@ infra() {
   else
     echo "skip infra: not present"
   fi
-  run "ci template yaml" python3 -c "import yaml,sys; yaml.safe_load(open('docs/github-templates/workflows/ci.yml'))"
+  run "yaml files" uv run -q --no-project --with pyyaml python -c "import yaml; [yaml.safe_load(open(f)) for f in ('docs/github-templates/workflows/ci.yml', 'render.yaml')]"
 }
 
 case "${1:-all}" in

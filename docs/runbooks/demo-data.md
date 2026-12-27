@@ -8,6 +8,8 @@ python -m app.cli seed-demo            # owner@tadkahouse.example / Owner@1234
 
 In the stack: `docker compose exec api python -m app.cli seed-demo`. It refuses to run on an outlet that already has data. Never run it on a client's live system.
 
+Options: `--owner-password` and `--staff-password` replace the documented passwords (use them on anything public), and `--if-empty` does nothing when an outlet already exists, so it is safe to run on every start.
+
 | Who | Sign in |
 |---|---|
 | Owner | owner@tadkahouse.example / Owner@1234 |

@@ -260,8 +260,15 @@ def paise(rupees: int) -> int:
 
 
 class Seeder:
-    def __init__(self, client: httpx.AsyncClient, headers: Headers, rng: random.Random) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        headers: Headers,
+        rng: random.Random,
+        staff_password: str = DEMO_PASSWORD,
+    ) -> None:
         self.client, self.h, self.rng = client, headers, rng
+        self.staff_password = staff_password
         self.items: dict[str, Json] = {}
         self.ingredients: dict[str, Json] = {}
         self.tables: list[Json] = []
@@ -421,7 +428,7 @@ class Seeder:
                     "name": name,
                     "role": role,
                     "email": email,
-                    "password": DEMO_PASSWORD,
+                    "password": self.staff_password,
                     "pin": pin,
                     "profile": {
                         "base_pay": paise(pay),
@@ -549,13 +556,17 @@ class Seeder:
 
 
 async def seed_demo(
-    client: httpx.AsyncClient, headers: Headers, *, seed: int = 7
+    client: httpx.AsyncClient,
+    headers: Headers,
+    *,
+    seed: int = 7,
+    staff_password: str = DEMO_PASSWORD,
 ) -> dict[str, int]:
     """Fill an empty outlet. Raises if a menu already exists."""
     existing = await client.get(f"{API}/categories", headers=headers)
     if existing.status_code == 200 and existing.json():
         raise RuntimeError("This outlet already has a menu. Seed an empty outlet.")
-    seeder = Seeder(client, headers, random.Random(seed))
+    seeder = Seeder(client, headers, random.Random(seed), staff_password)
     await seeder.call(
         "PUT",
         "/settings/google_review_link",

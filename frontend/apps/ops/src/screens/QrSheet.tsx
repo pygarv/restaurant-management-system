@@ -17,8 +17,9 @@ function Code({ url }: { url: string }) {
 
 export function QrSheet() {
   const tables = $api.useQuery("get", "/api/v1/tables");
-  // The guest app is served at the staff address without the "ops." prefix.
-  const guestOrigin = window.location.origin.replace("//ops.", "//");
+  // VITE_GUEST_ORIGIN wins when set at build time; otherwise the guest app is served at the
+  // staff address without the "ops." prefix.
+  const guestOrigin: string = import.meta.env.VITE_GUEST_ORIGIN || window.location.origin.replace("//ops.", "//");
   return (
     <>
       <PageHead title="Table QR codes" sub="Print this page and place one code on each table." actions={<Button icon={Printer} onClick={() => window.print()}>Print</Button>} />

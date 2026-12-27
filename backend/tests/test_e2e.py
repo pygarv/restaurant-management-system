@@ -22,7 +22,7 @@ def outbox() -> ConsoleChannel:
 async def test_demo_seed_fills_a_working_restaurant(
     client: httpx.AsyncClient, owner: Headers
 ) -> None:
-    report = await seed_demo(client, owner)
+    report = await seed_demo(client, owner, staff_password="Private@5678")
     assert report["menu items"] >= 40 and report["tables"] == 14 and report["staff"] == 6
     assert report["customers"] == 12 and report["paid bills"] == 8
     with pytest.raises(RuntimeError, match="already has a menu"):
@@ -35,6 +35,13 @@ async def test_demo_seed_fills_a_working_restaurant(
     assert len((await client.get(f"{API}/staff", headers=owner)).json()) == 7  # six plus the owner
     reservations = (await client.get(f"{API}/reservations", headers=owner)).json()
     assert len(reservations) == 2
+
+    # Staff get the password passed in, not the documented demo one.
+    login = {"identifier": "priya@tadkahouse.example"}
+    ok = await client.post(f"{API}/auth/login", json={**login, "password": "Private@5678"})
+    assert ok.status_code == 200
+    old = await client.post(f"{API}/auth/login", json={**login, "password": "Demo@1234"})
+    assert old.status_code == 401
 
 
 async def test_an_evening_from_qr_scan_to_campaign(
