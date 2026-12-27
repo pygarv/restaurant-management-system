@@ -1,5 +1,5 @@
 # Render terminates TLS and forwards plain HTTP to $PORT.
-# GUEST_HOST serves the guest app; every other host (the staff domain, *.onrender.com) gets ops.
+# One address: the guest app (built with base /guest/) under /guest, the staff app everywhere else.
 {
 	auto_https off
 	admin off
@@ -20,10 +20,10 @@
 		file_server
 	}
 
-	@guest host {$GUEST_HOST:guest.localhost}
-	handle @guest {
-		root * /srv/guest
-		try_files {path} /index.html
+	redir /guest /guest/ 308
+	handle /guest/* {
+		root * /srv
+		try_files {path} /guest/index.html
 		file_server
 	}
 	handle {

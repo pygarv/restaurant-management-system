@@ -30,16 +30,10 @@ services:
         generateValue: true
       - key: RMS_COOKIE_SECURE
         value: "true"
-      - key: GUEST_HOST
-        value: order.servo.garvs.in
+      # The guest app is at /guest on the same address; QR codes use this path.
+      # Public, media and CORS addresses are set in start.sh from Render's own URL.
       - key: VITE_GUEST_ORIGIN
-        value: https://order.servo.garvs.in
-      - key: RMS_PUBLIC_BASE_URL
-        value: https://order.servo.garvs.in
-      - key: RMS_MEDIA_BASE_URL
-        value: https://servo.garvs.in/media
-      - key: RMS_CORS_ORIGINS
-        value: '["https://servo.garvs.in","https://order.servo.garvs.in"]'
+        value: /guest
       # Asked for once when the Blueprint is created; never stored in git.
       - key: DEMO_OWNER_PASSWORD
         sync: false
