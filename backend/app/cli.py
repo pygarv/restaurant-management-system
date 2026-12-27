@@ -61,6 +61,11 @@ async def seed_demo(args: argparse.Namespace) -> None:
     from app.seed import DEMO_PASSWORD, STAFF
     from app.seed import seed_demo as run_seed
 
+    if args.if_empty:
+        async with get_sessionmaker()() as session:
+            if await session.scalar(select(Outlet.id).limit(1)) is not None:
+                print("an outlet already exists, skipping the demo seed")
+                return
     await init_outlet(
         argparse.Namespace(
             code=args.code,
@@ -82,11 +87,12 @@ async def seed_demo(args: argparse.Namespace) -> None:
             sys.exit(f"could not sign in as the owner: {login.text}")
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
         try:
-            report = await run_seed(client, headers)
+            report = await run_seed(client, headers, staff_password=args.staff_password)
         except RuntimeError as exc:
             sys.exit(str(exc))
     print("demo data created:", ", ".join(f"{n} {k}" for k, n in report.items()))
-    print(f"staff sign in with their email and the password {DEMO_PASSWORD}")
+    shown = "set by --staff-password" if args.staff_password != DEMO_PASSWORD else DEMO_PASSWORD
+    print(f"staff sign in with their email and the password {shown}")
     for name, role, email, pin, *_ in STAFF:
         print(f"  {role:8} {name:14} {email}  PIN {pin}")
 
@@ -127,6 +133,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--gstin", default="07AAACT1234A1Z5")
     p.add_argument("--owner-email", default="owner@tadkahouse.example")
     p.add_argument("--owner-password", default="Owner@1234")
+    p.add_argument("--staff-password", default="Demo@1234", help="password for the demo staff")
+    p.add_argument("--if-empty", action="store_true", help="do nothing if any outlet exists")
     p.set_defaults(run=seed_demo)
 
     p = sub.add_parser("dump-openapi", help="write the OpenAPI schema to a file")

@@ -63,7 +63,7 @@ describe("realtime", () => {
   it("builds the socket address", () => {
     const url = new URL(socketUrl("https://r.example", "tok", ["a", "b"], 7));
     expect(url.protocol).toBe("wss:");
-    expect(url.pathname).toBe("/ws");
+    expect(url.pathname).toBe("/api/v1/ws");
     expect(url.searchParams.getAll("channel")).toEqual(["a", "b"]);
     expect(url.searchParams.get("after")).toBe("7");
   });

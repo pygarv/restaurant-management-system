@@ -27,7 +27,7 @@ export function invalidatePaths(client: QueryClient, paths: string[]) {
 
 export function socketUrl(base: string, token: string, channels: string[], after: number): string {
   const origin = base || globalThis.location?.origin || "";
-  const url = new URL("/ws", origin.replace(/^http/, "ws"));
+  const url = new URL("/api/v1/ws", origin.replace(/^http/, "ws"));
   url.searchParams.set("token", token);
   channels.forEach((c) => url.searchParams.append("channel", c));
   if (after) url.searchParams.set("after", String(after));
