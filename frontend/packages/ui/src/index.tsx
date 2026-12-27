@@ -3,9 +3,11 @@ import { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { Menu, X, type LucideIcon } from "lucide-react";
 import { GlassFilter, ThemeToggle } from "./theme";
+import { LogoMark } from "./logo";
 import "./styles/app.css";
 
 export { GlassFilter, ThemeToggle, useTheme, setTheme, currentTheme, type Theme } from "./theme";
+export { LogoMark } from "./logo";
 
 // Buttons
 
@@ -176,8 +178,8 @@ export function Shell({ items, user, role, outletName, onSignOut, children }: { 
       <aside className="shell__side lg" data-open={open} id="side-nav">
         <div className="spread">
           <Link to="/" className="brand" aria-label="Home">
-            <span className="brand__mark" aria-hidden="true" />
-            <span>{outletName ?? ""}<small>Restaurant</small></span>
+            <LogoMark />
+            <span>{outletName ?? ""}<small>Servo</small></span>
           </Link>
           <Button variant="ghost" size="sm" className="menu-toggle icon-btn" aria-label="Close menu" icon={X} onClick={() => setOpen(false)} />
         </div>
@@ -205,7 +207,7 @@ export function Shell({ items, user, role, outletName, onSignOut, children }: { 
       <main className="shell__main">
         <div className="shell__top lg">
           <Button variant="ghost" size="sm" className="icon-btn" aria-label="Open menu" aria-controls="side-nav" aria-expanded={open} icon={Menu} onClick={() => setOpen(true)} />
-          <span className="brand"><span className="brand__mark" aria-hidden="true" />{outletName ?? ""}</span>
+          <span className="brand"><LogoMark />{outletName ?? ""}</span>
           <ThemeToggle />
         </div>
         {children}

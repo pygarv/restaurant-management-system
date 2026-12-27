@@ -1,7 +1,7 @@
 import { Routes, Route, Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { guestAuth, useRealtime } from "@rms/api";
-import { GlassFilter, ThemeToggle } from "@rms/ui";
+import { GlassFilter, LogoMark, ThemeToggle } from "@rms/ui";
 import { CartProvider, useCart } from "./cart";
 import { queryClient } from "./api";
 import { Welcome, Join } from "./screens/Welcome";
@@ -19,8 +19,8 @@ function Bar() {
   return (
     <header className="guest__bar lg">
       <Link to="/" className="brand" aria-label="Home">
-        <span className="brand__mark" aria-hidden="true" />
-        {session ? <span>{session.outlet.name}<small>Table {session.table.number}</small></span> : <span>Table ordering</span>}
+        <LogoMark />
+        {session ? <span>{session.outlet.name}<small>Table {session.table.number}</small></span> : <span>Servo<small>Order from your table</small></span>}
       </Link>
       <div className="guest__tools">
         <ThemeToggle />

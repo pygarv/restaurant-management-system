@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 - Both apps wired to the live API through a generated typed client, with realtime updates; ops screens for setup, service, people and growth; printable table QR codes.
 - Docker images, production Compose stack, backup and restore scripts, Terraform module for one client on EC2.
 - Runbooks, security notes, API overview and demo script.
+- Liquid glass redesign with light and dark themes.
+- Product name Servo and its logo (a bowl with a rising spark: food and AI) in both apps, the favicons and the docs.
 
 ### Not included
 - A payment gateway adapter (per client, after the deal), delivery and takeaway orders, offline mode. See `docs/design/architecture.md`, section 12.

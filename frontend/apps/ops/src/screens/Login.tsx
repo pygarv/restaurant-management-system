@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Delete } from "lucide-react";
-import { Button, Field, GlassFilter, Notice, ThemeToggle } from "@rms/ui";
+import { Button, Field, GlassFilter, LogoMark, Notice, ThemeToggle } from "@rms/ui";
 import { deviceToken, staffAuth, type StaffSession } from "@rms/api";
 import { errorMessage, fetchClient } from "../api";
 
@@ -108,7 +108,7 @@ export function Login() {
       <GlassFilter />
       <ThemeToggle className="login__theme" />
       <div className="login lg stack">
-        <div className="brand"><span className="brand__mark" aria-hidden="true" /><span>Restaurant<small>Staff sign in</small></span></div>
+        <div className="brand"><LogoMark /><span>Servo<small>Staff sign in</small></span></div>
         <h1>{mode === "pin" ? "Enter your PIN" : "Sign in"}</h1>
         <Notice>{message}</Notice>
         {mode === "password" ? <PasswordForm onError={setMessage} /> : device && <PinPad token={device} onError={setMessage} />}

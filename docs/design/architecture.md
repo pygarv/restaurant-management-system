@@ -1,4 +1,4 @@
-# Architecture and platform design
+# Servo: architecture and platform design
 
 Status: v1.0, approved 2026-12-15 (all section 11 decisions confirmed).
 Scope it implements: [requirements.md](../requirements.md) v0.3.
