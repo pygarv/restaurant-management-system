@@ -3,7 +3,7 @@
 .guest { max-width: 520px; margin-inline: auto; min-height: 100dvh; display: flex; flex-direction: column; }
 .guest__bar { position: sticky; top: var(--space-sm); z-index: var(--z-sticky-nav); display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); margin: var(--space-sm) var(--space-sm) 0; padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-xs); border-radius: var(--radius-pill); min-height: 56px; }
 .guest__bar .brand { padding: var(--space-2xs); }
-.guest__bar .brand__mark { width: 30px; height: 30px; border-radius: 50%; }
+.guest__bar .brand__mark { width: 32px; height: 32px; }
 .guest__tools { display: flex; align-items: center; gap: var(--space-2xs); }
 .guest__main { flex: 1; padding: var(--space-lg) var(--space-md); display: flex; flex-direction: column; gap: var(--space-lg); padding-bottom: 160px; }
 .guest__main > h1 { font-size: var(--text-2xl); }

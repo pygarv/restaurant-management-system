@@ -1,4 +1,4 @@
-# Restaurant Management System: Requirements
+# Servo: Requirements
 
 Status: v0.3, 2026-12-15. All open questions answered; ready for scope approval.
 

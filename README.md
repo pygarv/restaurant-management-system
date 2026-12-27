@@ -1,6 +1,8 @@
-# Restaurant management system
+<img src="docs/assets/logo.svg" alt="" width="72" height="72">
 
-One standard product for restaurants, deployed separately for each client on AWS.
+# Servo
+
+Servo is a restaurant management system: one standard product for restaurants, deployed separately for each client on AWS.
 QR ordering, kitchen display, POS and GST billing, reservations, staff and payroll,
 recipe-driven inventory, loyalty, and AI-run WhatsApp outreach.
 
