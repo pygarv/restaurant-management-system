@@ -5,10 +5,11 @@ FROM node:22-alpine AS web
 RUN corepack enable
 WORKDIR /src
 COPY frontend/ ./
-# Render passes service env vars as build args; the ops app bakes this into its QR codes.
-ARG VITE_GUEST_ORIGIN=""
+# The guest app is served under /guest on the same address; the ops app bakes that path into
+# its QR codes. Render passes service env vars as build args, so render.yaml can override it.
+ARG VITE_GUEST_ORIGIN=/guest
 ENV VITE_GUEST_ORIGIN=$VITE_GUEST_ORIGIN
-RUN pnpm install --frozen-lockfile && pnpm -r build
+RUN pnpm install --frozen-lockfile && pnpm --filter ./apps/ops build && VITE_BASE=/guest/ pnpm --filter ./apps/guest build
 
 FROM python:3.12-slim AS api
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv

@@ -24,6 +24,13 @@ PY
 )"
 export RMS_ENCRYPTION_KEY
 
+# Everything is served from one address: Render's own (RENDER_EXTERNAL_URL), or DEMO_BASE_URL
+# for a custom domain. Set here so links and media follow whatever address the service has.
+BASE_URL="${DEMO_BASE_URL:-${RENDER_EXTERNAL_URL:-http://localhost:${PORT:-10000}}}"
+export RMS_PUBLIC_BASE_URL="$BASE_URL/guest"
+export RMS_MEDIA_BASE_URL="$BASE_URL/media"
+export RMS_CORS_ORIGINS="[\"$BASE_URL\"]"
+
 alembic upgrade head
 python -m app.cli seed-demo --if-empty \
   --owner-password "${DEMO_OWNER_PASSWORD:?set DEMO_OWNER_PASSWORD}" \

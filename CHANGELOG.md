@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - Liquid glass redesign with light and dark themes.
 - Product name Servo and its logo (a bowl with a rising spark: food and AI) in both apps, the favicons and the docs.
 - Public demo on Render's free plan (`render.yaml`, `infra/render/`): one container with both apps, the API and the worker. `seed-demo` gains `--if-empty` and `--staff-password`.
+- The Render demo runs on one address: the staff app at `/` and the guest app at `/guest`, so it works on Render's own `onrender.com` URL without a custom domain.
 
 ### Fixed
 - Live updates: the apps opened `/ws`, but the API serves the WebSocket at `/api/v1/ws`, so screens only changed on refresh.

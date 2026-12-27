@@ -15,11 +15,19 @@ function Code({ url }: { url: string }) {
   return src ? <img src={src} alt={`QR code for ${url}`} width={160} height={160} /> : <span className="qr__blank" />;
 }
 
+/**
+ * Where the table QR codes point. VITE_GUEST_ORIGIN, set at build time, may be a full address or a
+ * path on this site ("/guest"). Otherwise the guest app is this address without the "ops." prefix.
+ */
+export function guestAppUrl(here: string = window.location.origin): string {
+  const configured = import.meta.env.VITE_GUEST_ORIGIN;
+  if (!configured) return here.replace("//ops.", "//");
+  return new URL(configured, here).href.replace(/\/$/, "");
+}
+
 export function QrSheet() {
   const tables = $api.useQuery("get", "/api/v1/tables");
-  // VITE_GUEST_ORIGIN wins when set at build time; otherwise the guest app is served at the
-  // staff address without the "ops." prefix.
-  const guestOrigin: string = import.meta.env.VITE_GUEST_ORIGIN || window.location.origin.replace("//ops.", "//");
+  const guestOrigin = guestAppUrl();
   return (
     <>
       <PageHead title="Table QR codes" sub="Print this page and place one code on each table." actions={<Button icon={Printer} onClick={() => window.print()}>Print</Button>} />
